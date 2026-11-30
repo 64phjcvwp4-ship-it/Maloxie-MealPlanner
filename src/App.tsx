@@ -39,14 +39,11 @@ import {
   getCurrencyOption,
   roundForCurrencyInput,
 } from './utils/currencyUtils';
-import { GlassSlabLogo } from '../components/glass-slab-logo';
 import MoltenMetal from '../components/MoltenMetal';
-import AnimatedContent from '../components/AnimatedContent';
-import Crosshair from '../components/Crosshair';
 import { SoapBubbleMaterial } from '../components/soap-bubble';
 import { BubbleButton } from './components/BubbleControls';
 import { MaloxieMark } from './components/MaloxieMark';
-import { OpeningIntro } from './components/OpeningIntro';
+import { IntroAuthGate } from './components/IntroAuthGate';
 import { CalendarView } from './components/CalendarView';
 import { RecipeLibraryView } from './components/RecipeLibraryView';
 import { GroceryListView } from './components/GroceryListView';
@@ -77,7 +74,6 @@ import {
 const STORAGE_KEY = 'mise-meal-planner-v1';
 const MALOXIE_LOGO = '/assets/aistudio/IMG_4277_e1118095.jpeg';
 const MOLTEN_COLORS = ['#D9D0CB', '#908B6F', '#6A6754', '#B86B4B'];
-const GLASS_LOGO_COLORS = ['#FFFFFF', '#F5EFEA', '#D9D0CB', '#B86B4B', '#908B6F'];
 
 function buildInitialDaysMap(startMonday: Date): Record<string, DayPlan> {
   const week1 = getWeekDates(startMonday, 0);
@@ -222,7 +218,7 @@ export default function App() {
   const [customMealMode, setCustomMealMode] = useState<'manual' | 'import'>('manual');
   const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [introStage, setIntroStage] = useState<'visible' | 'scattering' | 'done'>('visible');
+  const [isDemoMode, setIsDemoMode] = useState(false);
 
   // Cloud account sync state
   const [user, setUser] = useState<User | null>(null);
@@ -308,13 +304,8 @@ export default function App() {
   const latestPayloadRef = useRef<PersistedState>(currentPayload);
   latestPayloadRef.current = currentPayload;
 
-  const handleIntroScatterStart = useCallback(() => {
-    setIntroStage((s) => (s === 'visible' ? 'scattering' : s));
-  }, []);
-
-  const handleIntroComplete = useCallback(() => {
-    setIntroStage('done');
-  }, []);
+  // Gate check: signed-in Google user OR active Demo session
+  const hasEnteredWorkspace = Boolean(user) || isDemoMode;
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -1032,9 +1023,7 @@ export default function App() {
         />
         <div
           aria-hidden="true"
-          className={`absolute inset-0 bg-gradient-to-b from-[#2E2D24]/52 via-[#4A483A]/40 to-[#2E2D24]/55 transition-opacity duration-700 ease-out ${
-            introStage === 'visible' ? 'opacity-0' : 'opacity-100'
-          }`}
+          className="absolute inset-0 bg-gradient-to-br from-[#191813]/82 via-[#29271F]/64 to-[#1B1A15]/78"
         />
       </div>
 
@@ -1072,13 +1061,23 @@ export default function App() {
         windowTwin={false}
         bottomShadeColor="#D9D0CB"
       >
-      <div
-        className={`relative z-10 flex flex-col flex-1 transition-opacity duration-700 ease-out ${
-          introStage === 'visible' ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-      {/* Top Navigation Bar: Transparent Flat Logo (Without Glass Slab) + Maloxie + Nav + Action */}
-      <header data-theme="dark" className="h-16 bg-[#3B392D]/90 border-b border-[#D9D0CB]/25 px-4 sm:px-8 flex items-center justify-between gap-8 sticky top-0 z-40">
+      {!hasEnteredWorkspace ? (
+        <div className="relative z-10 flex-1 flex flex-col">
+          <IntroAuthGate
+            logoSrc={MALOXIE_LOGO}
+            authBusy={authBusy}
+            authReady={authReady}
+            onGoogleSignIn={handleGoogleSignIn}
+            onUseDemo={() => {
+              setIsDemoMode(true);
+              showToast('Demo Mode active — plans saved locally in browser');
+            }}
+          />
+        </div>
+      ) : (
+      <div className="relative z-10 flex flex-col flex-1">
+      {/* Top Navigation Bar */}
+      <header data-theme="dark" className="h-16 bg-[#3B392D]/90 border-b border-[#D9D0CB]/25 px-4 sm:px-8 flex items-center justify-between gap-4 sm:gap-8 sticky top-0 z-40">
         <a
           href="#top"
           onClick={(e) => {
@@ -1106,7 +1105,7 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           {user ? (
             <div className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-[#2E2D24]/80 border border-[#D9D0CB]/25 text-xs text-[#FAF8F6]">
               {user.photoURL ? (
@@ -1154,7 +1153,10 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={async () => {
+                  await handleSignOut();
+                  setIsDemoMode(false);
+                }}
                 disabled={authBusy}
                 aria-label="Sign out"
                 title="Sign out"
@@ -1164,18 +1166,28 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <BubbleButton
-              variant="dark"
-              size="md"
-              onClick={handleGoogleSignIn}
-              disabled={authBusy || !authReady}
-            >
-              <Cloud className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {authBusy ? 'Signing in...' : 'Cloud Sync'}
-              </span>
-              <span className="sm:hidden">{authBusy ? '...' : 'Sync'}</span>
-            </BubbleButton>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsDemoMode(false)}
+                title="Back to Sign-In Intro"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2E2D24]/75 border border-[#E4A88E]/35 text-[11px] font-medium text-[#E4A88E] hover:bg-[#2E2D24] transition-colors"
+              >
+                <span>Demo · Intro</span>
+              </button>
+              <BubbleButton
+                variant="dark"
+                size="md"
+                onClick={handleGoogleSignIn}
+                disabled={authBusy || !authReady}
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {authBusy ? 'Signing in...' : 'Sign In'}
+                </span>
+                <span className="sm:hidden">{authBusy ? '...' : 'Sign In'}</span>
+              </BubbleButton>
+            </div>
           )}
 
           <BubbleButton
@@ -1192,116 +1204,56 @@ export default function App() {
         </div>
       </header>
 
-      {/* Hero Section: Crosshair + Centered GlassSlabLogo over Global MoltenMetal Background */}
+      {/* Compact Weekly Snapshot Overview */}
       <section
         id="top"
         ref={heroRef}
-        className="relative overflow-hidden pt-10 pb-12 px-4 sm:px-8"
+        className="pt-6 pb-4 px-4 sm:px-6 max-w-[1440px] mx-auto w-full"
       >
-        <Crosshair
-          containerRef={heroRef}
-          color="#D9D0CB"
-          targetEffect="lock"
-          thickness={1}
-          opacity={0.85}
-          smoothing={0.35}
-          showCoordinates
-          lineStyle="solid"
-          blendMode="normal"
-          gap={0}
-          fade={0}
-          clickPulse
-          hideCursor={false}
-        />
-
-        <div className="relative z-10 max-w-3xl mx-auto text-center flex flex-col items-center">
-          <div className="relative w-full max-w-[340px] sm:max-w-[400px] drop-shadow-[0_18px_36px_rgba(46,45,36,0.48)]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-4 inset-y-2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(46,45,36,0.52)_0%,transparent_72%)]"
-            />
-            {introStage === 'done' ? (
-              <GlassSlabLogo
-                logo={MALOXIE_LOGO}
-                colorPreset="oil"
-                colors={GLASS_LOGO_COLORS}
-                lightColor="#FFFFFF"
-                exposure={1.7}
-                ambient={0.42}
-                reflectivity={1.9}
-                ior={1.68}
-                thickness={0.013}
-                depth={0.85}
-                density={0.85}
-                logoScale={0.86}
-                backgroundColor="transparent"
-                maxDpr={1.25}
-                samples={20}
-                style={{ height: 248 }}
-                aria-label="Maloxie glass slab logo"
-              />
-            ) : (
-              <div style={{ height: 248 }} aria-hidden="true" />
-            )}
+        <div className="rounded-2xl bg-[#FAF8F6]/88 maloxie-peach-block px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#2E2D24]">
+              Plan meals that{' '}
+              <span className="text-[#9E5236]">actually stick</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-[#6A6754]">
+              Schedule multi-week menus, auto-build smart grocery lists, and track daily targets.
+            </p>
           </div>
 
-          <AnimatedContent
-            distance={100}
-            direction="vertical"
-            duration={0.8}
-            ease="power3.out"
-            blur={0}
-            stagger={0.08}
-            threshold={0.1}
-            trigger="mount"
-            className="w-full flex flex-col items-center"
-          >
-            <h1 className="mt-4 font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#FAF8F6] leading-[1.12]">
-              Plan meals that{' '}
-              <span className="text-[#E4A88E]">actually stick</span>
-            </h1>
-
-            <p className="mt-3.5 text-sm sm:text-base text-[#F0EAE6] max-w-xl leading-relaxed">
-              Maloxie turns weekly meal planning into a calm daily ritual. Schedule
-              multi-week menus, auto-build smart grocery lists, and track macros in
-              one place.
-            </p>
-
-            {/* Compact Weekly Snapshot Strip */}
-            <div className="mt-8 w-full max-w-2xl grid grid-cols-3 gap-4 px-5 py-4 rounded-2xl bg-[#FAF8F6]/88 maloxie-peach-block">
-              <button
-                type="button"
-                onClick={() => navigateAndScroll('calendar')}
-                className="text-center rounded-xl py-1 hover:bg-[#D9D0CB]/30 transition-colors"
-              >
-                <div className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-[#2E2D24]">
-                  {activeWeekSummary.plannedMeals}
-                </div>
-                <div className="text-xs text-[#6A6754]">meals planned</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateAndScroll('nutrition')}
-                className="text-center border-x border-[#D9D0CB] py-1 hover:bg-[#D9D0CB]/30 transition-colors"
-              >
-                <div className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-[#2E2D24]">
-                  {activeWeekSummary.avgDailyCalories.toLocaleString()}
-                </div>
-                <div className="text-xs text-[#6A6754]">avg kcal / day</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateAndScroll('grocery')}
-                className="text-center rounded-xl py-1 hover:bg-[#D9D0CB]/30 transition-colors"
-              >
-                <div className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-[#14532D]">
-                  {formatCurrency(activeWeekSummary.estCost, currencyCode, { compact: true })} /{' '}
-                  {formatCurrency(targets.weeklyBudget, currencyCode, { compact: true })}
-                </div>
-                <div className="text-xs text-[#6A6754]">weekly budget</div>
-              </button>
-            </div>
-          </AnimatedContent>
+          <div className="grid grid-cols-3 gap-3 sm:gap-6 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigateAndScroll('calendar')}
+              className="text-center rounded-xl px-2 py-1 hover:bg-[#D9D0CB]/30 transition-colors"
+            >
+              <div className="font-mono text-base sm:text-lg font-semibold tabular-nums text-[#2E2D24]">
+                {activeWeekSummary.plannedMeals}
+              </div>
+              <div className="text-[11px] text-[#6A6754]">meals planned</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateAndScroll('nutrition')}
+              className="text-center border-x border-[#D9D0CB] px-3 py-1 hover:bg-[#D9D0CB]/30 transition-colors"
+            >
+              <div className="font-mono text-base sm:text-lg font-semibold tabular-nums text-[#2E2D24]">
+                {activeWeekSummary.avgDailyCalories.toLocaleString()}
+              </div>
+              <div className="text-[11px] text-[#6A6754]">avg kcal / day</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateAndScroll('grocery')}
+              className="text-center rounded-xl px-2 py-1 hover:bg-[#D9D0CB]/30 transition-colors"
+            >
+              <div className="font-mono text-base sm:text-lg font-semibold tabular-nums text-[#14532D]">
+                {formatCurrency(activeWeekSummary.estCost, currencyCode, { compact: true })} /{' '}
+                {formatCurrency(targets.weeklyBudget, currencyCode, { compact: true })}
+              </div>
+              <div className="text-[11px] text-[#6A6754]">weekly budget</div>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1524,20 +1476,8 @@ export default function App() {
         onSaveCurrentAsTemplate={handleSaveCurrentAsTemplate}
       />
 
-      {/* Action Feedback Toast */}
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-5 left-5 z-50 px-4 py-2.5 bg-[#3B392D] text-[#FAF8F6] border border-[#908B6F]/40 text-xs font-medium rounded-lg shadow-lg flex items-center gap-2"
-        >
-          <Check className="w-3.5 h-3.5 text-[#D9D0CB]" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       <MaloxieAiDrawer
-        visible={introStage === 'done'}
+        visible
         context={{
           activeWeekIndex,
           activeWeekDates,
@@ -1555,13 +1495,18 @@ export default function App() {
       />
 
       </div>
+      )}
 
-      {introStage !== 'done' && (
-        <OpeningIntro
-          logoSrc={MALOXIE_LOGO}
-          onScatterStart={handleIntroScatterStart}
-          onComplete={handleIntroComplete}
-        />
+      {/* Action Feedback Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 left-5 z-50 px-4 py-2.5 bg-[#3B392D] text-[#FAF8F6] border border-[#908B6F]/40 text-xs font-medium rounded-lg shadow-lg flex items-center gap-2"
+        >
+          <Check className="w-3.5 h-3.5 text-[#D9D0CB]" />
+          <span>{toastMessage}</span>
+        </div>
       )}
       </SoapBubbleMaterial>
     </div>

@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { GlassSlabLogo } from '../../components/glass-slab-logo';
+import MetallicPaint from '../../components/MetallicPaint';
+import { getCroppedMaloxieMaskSrc } from './MaloxieMark';
 
 interface OpeningIntroProps {
   logoSrc: string;
@@ -59,6 +60,7 @@ export const OpeningIntro: React.FC<OpeningIntroProps> = ({
   onScatterStart,
   onComplete,
 }) => {
+  const [maskSrc, setMaskSrc] = useState<string>(logoSrc);
   const rootRef = useRef<HTMLDivElement>(null);
   const slabWrapRef = useRef<HTMLDivElement>(null);
   const wordmarkRef = useRef<HTMLDivElement>(null);
@@ -68,6 +70,16 @@ export const OpeningIntro: React.FC<OpeningIntroProps> = ({
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const onScatterStartRef = useRef(onScatterStart);
   const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    let active = true;
+    getCroppedMaloxieMaskSrc(logoSrc).then((url) => {
+      if (active) setMaskSrc(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [logoSrc]);
 
   useEffect(() => {
     onScatterStartRef.current = onScatterStart;
@@ -327,26 +339,24 @@ export const OpeningIntro: React.FC<OpeningIntroProps> = ({
       <div className="relative z-10 flex flex-col items-center text-center">
         <div
           ref={slabWrapRef}
-          className="relative w-[300px] sm:w-[390px] drop-shadow-[0_18px_36px_rgba(46,45,36,0.48)]"
+          className="relative w-[300px] sm:w-[390px] h-[260px] drop-shadow-[0_18px_36px_rgba(46,45,36,0.48)]"
         >
-          <GlassSlabLogo
-            logo={logoSrc}
-            colorPreset="oil"
-            colors={['#FFFFFF', '#F5EFEA', '#D9D0CB', '#B86B4B', '#908B6F']}
-            lightColor="#FFFFFF"
-            exposure={1.7}
-            ambient={0.42}
-            reflectivity={1.9}
-            ior={1.68}
-            thickness={0.013}
-            depth={0.85}
-            density={0.85}
-            logoScale={0.86}
+          <MetallicPaint
+            imageSrc={maskSrc}
+            color="#E4A88E"
             backgroundColor="transparent"
-            maxDpr={1.25}
-            samples={20}
-            style={{ height: 260 }}
-            aria-label="Maloxie glass slab logo"
+            density={2.0}
+            softness={0.08}
+            dispersion={0.35}
+            distortion={0.08}
+            edgeBend={0.62}
+            angle={70}
+            speed={1.0}
+            scale={0.82}
+            mouseTilt={0.55}
+            intro
+            dpr={1.5}
+            style={{ width: '100%', height: '100%' }}
           />
         </div>
 

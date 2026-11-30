@@ -92,6 +92,93 @@ function buildTransparentWhiteLogo(src: string): Promise<string> {
   });
 }
 
+let cachedCroppedMaskUrl: string | null = null;
+
+export function getCroppedMaloxieMaskSrc(src: string = MALOXIE_LOGO_SRC): Promise<string> {
+  if (cachedCroppedMaskUrl) {
+    return Promise.resolve(cachedCroppedMaskUrl);
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(src);
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        let minX = w;
+        let minY = h;
+        let maxX = 0;
+        let maxY = 0;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const lum = (data[idx] + data[idx + 1] + data[idx + 2]) / 3;
+
+            if (lum < 215) {
+              const alpha = Math.min(255, Math.max(0, Math.round(((215 - lum) / 145) * 255)));
+              data[idx] = 0;
+              data[idx + 1] = 0;
+              data[idx + 2] = 0;
+              data[idx + 3] = alpha;
+
+              if (alpha > 15) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            } else {
+              data[idx + 3] = 0;
+            }
+          }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+
+        if (maxX > minX && maxY > minY) {
+          const cropW = maxX - minX + 1;
+          const cropH = maxY - minY + 1;
+          const pad = Math.round(Math.max(cropW, cropH) * 0.08);
+          const outCanvas = document.createElement('canvas');
+          outCanvas.width = cropW + pad * 2;
+          outCanvas.height = cropH + pad * 2;
+          const outCtx = outCanvas.getContext('2d');
+          if (outCtx) {
+            outCtx.drawImage(canvas, minX, minY, cropW, cropH, pad, pad, cropW, cropH);
+            const url = outCanvas.toDataURL('image/png');
+            cachedCroppedMaskUrl = url;
+            resolve(url);
+            return;
+          }
+        }
+
+        const fallbackUrl = canvas.toDataURL('image/png');
+        cachedCroppedMaskUrl = fallbackUrl;
+        resolve(fallbackUrl);
+      } catch {
+        resolve(src);
+      }
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
 interface MaloxieMarkProps {
   className?: string;
 }
