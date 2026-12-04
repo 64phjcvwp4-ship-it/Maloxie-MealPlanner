@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
+import { PushNotificationService } from './server/pushService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1074,6 +1075,60 @@ async function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
+
+  const pushService = new PushNotificationService(assertPublicUrl);
+  pushService.startScheduler();
+
+  app.get('/api/push/vapid-public-key', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ publicKey: pushService.getPublicKey() });
+  });
+
+  app.post('/api/push/subscribe', async (req: Request, res: Response) => {
+    try {
+      const { id } = await pushService.subscribe({
+        subscription: req.body?.subscription,
+        timeZone: req.body?.timeZone,
+        tzOffsetMinutes: req.body?.tzOffsetMinutes,
+        reminders: req.body?.reminders,
+        timers: req.body?.timers,
+      });
+      res.json({ ok: true, id });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to register background push alerts.';
+      res.status(400).json({ error: message });
+    }
+  });
+
+  app.post('/api/push/sync', (req: Request, res: Response) => {
+    const updated = pushService.syncSchedule({
+      endpoint: req.body?.endpoint,
+      timeZone: req.body?.timeZone,
+      tzOffsetMinutes: req.body?.tzOffsetMinutes,
+      reminders: req.body?.reminders,
+      timers: req.body?.timers,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'Push subscription not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/push/unsubscribe', (req: Request, res: Response) => {
+    const removed = pushService.unsubscribe(req.body?.endpoint);
+    res.json({ ok: true, removed });
+  });
+
+  app.post('/api/push/test', async (req: Request, res: Response) => {
+    const result = await pushService.sendTestPush(req.body?.endpoint);
+    if (!result.sent) {
+      res.status(400).json({ sent: false, error: result.reason });
+      return;
+    }
+    res.json({ sent: true });
+  });
 
   app.post('/api/import-recipe', async (req: Request, res: Response) => {
     const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';

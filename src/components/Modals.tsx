@@ -303,19 +303,21 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="recipe-detail-title"
-        className="relative w-full max-w-3xl bg-[#FAF8F6] border border-[#D9D0CB] rounded-xl shadow-lg overflow-hidden flex flex-col max-h-[92dvh]"
+        className="relative w-full max-w-[calc(100vw-1.25rem)] sm:max-w-3xl min-w-0 bg-[#FAF8F6] border border-[#D9D0CB] rounded-xl shadow-lg overflow-hidden flex flex-col max-h-[92dvh]"
       >
-        <BubbleIconButton
-          variant="default"
-          iconSize="md"
-          onClick={onClose}
-          aria-label="Close recipe details"
-          className="!absolute top-3 right-3 z-20 shadow-md"
-        >
-          <X className="w-4 h-4" />
-        </BubbleIconButton>
+        <div className="absolute top-3 right-3 z-30">
+          <BubbleIconButton
+            variant="default"
+            iconSize="md"
+            onClick={onClose}
+            aria-label="Close recipe details"
+            className="shadow-md"
+          >
+            <X className="w-4 h-4" />
+          </BubbleIconButton>
+        </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain">
           <div className="relative h-44 sm:h-56 bg-[#EAE4E0]">
             <RecipeImage
               src={recipe.imageUrl}
@@ -323,7 +325,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
               mealTypes={recipe.mealTypes}
               className="w-full h-full"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#2E2D24]/85 via-[#2E2D24]/25 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2E2D24]/85 via-[#2E2D24]/25 to-transparent" />
             <div className="absolute bottom-3.5 left-4 right-14 sm:bottom-4 sm:left-6 sm:right-16 text-[#FAF8F6]">
               <div className="text-[11px] sm:text-xs text-[#E5DFDA] flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1">
                 {recipe.cuisine && (

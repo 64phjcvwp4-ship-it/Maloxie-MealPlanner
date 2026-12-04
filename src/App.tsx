@@ -10,8 +10,11 @@ import {
   ChefHat,
   Cloud,
   CloudOff,
+  ExternalLink,
   LogOut,
   RefreshCw,
+  Timer,
+  X,
 } from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
@@ -57,7 +60,27 @@ import {
 } from './components/Modals';
 
 import { MaloxieAiDrawer } from './components/MaloxieAiDrawer';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import type { MaloxieAction } from './utils/maloxieAiEngine';
+import {
+  DEFAULT_HABIT_REMINDERS,
+  formatTimerClock,
+  getExistingPushSubscription,
+  getNotificationPermission,
+  isWebPushSupported,
+  playTimerChime,
+  REMINDER_FIRED_STORAGE_KEY,
+  REMINDERS_STORAGE_KEY,
+  requestNotificationPermission,
+  sendAppNotification,
+  sendServerTestPush,
+  subscribeToServerWebPush,
+  syncServerWebPushSchedule,
+  TIMERS_STORAGE_KEY,
+  unsubscribeFromServerWebPush,
+  type HabitReminder,
+  type KitchenTimer,
+} from './utils/notifications';
 import {
   auth,
   signInWithGoogle,
@@ -71,18 +94,10 @@ import {
   type PersistedState,
 } from './utils/cloudSync';
 
-const STORAGE_KEY = 'mise-meal-planner-v1';
+const STORAGE_KEY = 'mise-meal-planner-v2';
+const LEGACY_STORAGE_KEY = 'mise-meal-planner-v1';
 const MALOXIE_LOGO = '/assets/aistudio/IMG_4277_e1118095.jpeg';
 const MOLTEN_COLORS = ['#D9D0CB', '#908B6F', '#6A6754', '#B86B4B'];
-
-function buildInitialDaysMap(startMonday: Date): Record<string, DayPlan> {
-  const week1 = getWeekDates(startMonday, 0);
-  const week2 = getWeekDates(startMonday, 1);
-  let map: Record<string, DayPlan> = {};
-  map = instantiateTemplateForWeek(MEAL_TEMPLATES[0], week1, map);
-  map = instantiateTemplateForWeek(MEAL_TEMPLATES[1], week2, map);
-  return map;
-}
 
 const WORKSPACE_TABS: Array<{
   id: ActiveTab;
@@ -136,13 +151,46 @@ export default function App() {
           };
         }
       }
+
+      // Preserve user-saved recipes & settings from legacy storage, but start with an empty calendar
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw) as Partial<PersistedState>;
+        if (parsed && parsed.targets) {
+          return {
+            planningHorizonWeeks: parsed.planningHorizonWeeks || 2,
+            daysMap: {},
+            customRecipes: parsed.customRecipes || [],
+            customTemplates: parsed.customTemplates || [],
+            favoriteIds: parsed.favoriteIds || [
+              'miso-salmon-bowl',
+              'herb-lemon-chicken-skillet',
+              'berry-almond-overnight-oats',
+              'coconut-lentil-dal',
+            ],
+            targets: parsed.targets,
+            householdMultiplier: parsed.householdMultiplier || 1,
+            checkedKeys: [],
+            alreadyHaveKeys: [],
+            clearedKeys: [],
+            manualItems: parsed.manualItems || [],
+            completedPrepTaskIds: [],
+            currencyCode: parsed.currencyCode || DEFAULT_PRICING_CONFIG.currencyCode,
+            regionalPriceFactor:
+              typeof parsed.regionalPriceFactor === 'number' && parsed.regionalPriceFactor > 0
+                ? parsed.regionalPriceFactor
+                : DEFAULT_PRICING_CONFIG.regionalPriceFactor,
+            priceOverrides: parsed.priceOverrides || {},
+          };
+        }
+      }
     } catch {
-      // Fallback to seeded state
+      // Fallback to empty calendar state
     }
 
     return {
       planningHorizonWeeks: 2,
-      daysMap: buildInitialDaysMap(startMonday),
+      daysMap: {},
       customRecipes: [],
       customTemplates: [],
       favoriteIds: [
@@ -220,14 +268,84 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
 
+  // Kitchen prep timers & habit notification state
+  const [timers, setTimers] = useState<KitchenTimer[]>(() => {
+    try {
+      const raw = localStorage.getItem(TIMERS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as KitchenTimer[];
+        if (Array.isArray(parsed)) {
+          return parsed.map((t) => {
+            if (t.running && t.endsAtMs) {
+              const rem = Math.max(0, Math.ceil((t.endsAtMs - Date.now()) / 1000));
+              return { ...t, remainingSeconds: rem, running: rem > 0 };
+            }
+            return t;
+          });
+        }
+      }
+    } catch {
+      // Ignore invalid timer storage
+    }
+    return [];
+  });
+
+  const [habitReminders, setHabitReminders] = useState<HabitReminder[]>(() => {
+    try {
+      const raw = localStorage.getItem(REMINDERS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as HabitReminder[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore invalid reminder storage
+    }
+    return DEFAULT_HABIT_REMINDERS;
+  });
+
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => getNotificationPermission());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+
   // Cloud account sync state
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [signInNeedsNewTab, setSignInNeedsNewTab] = useState(false);
+  const [signInIssueMessage, setSignInIssueMessage] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const cloudDocExistsRef = useRef(false);
   const cloudInitialSyncDoneRef = useRef(false);
   const suppressNextCloudPushRef = useRef(false);
+  const signInAttemptRef = useRef(0);
+  const signInCancelCountRef = useRef(0);
+  const signInWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const signInReleaseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isEmbedded = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
+
+  const isStandaloneSignInTab = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('signin') === '1';
+  }, []);
+
+  const newTabSignInUrl = useMemo(() => {
+    if (typeof window === 'undefined') return '?signin=1';
+    const url = new URL(window.location.href);
+    url.searchParams.set('signin', '1');
+    return url.toString();
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -314,6 +432,340 @@ export default function App() {
   }, [toastMessage]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(TIMERS_STORAGE_KEY, JSON.stringify(timers));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [timers]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(habitReminders));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [habitReminders]);
+
+  useEffect(() => {
+    const onOfflineReady = () => {
+      showToast('Maloxie is cached for offline use');
+    };
+    window.addEventListener('maloxie:offline-ready', onOfflineReady);
+    return () => window.removeEventListener('maloxie:offline-ready', onOfflineReady);
+  }, []);
+
+  // Countdown tick for running timers
+  const hasRunningTimer = timers.some((t) => t.running);
+  useEffect(() => {
+    if (!hasRunningTimer) return;
+    const id = setInterval(() => {
+      const now = Date.now();
+      const finishedLabels: string[] = [];
+      setTimers((prev) =>
+        prev.map((timer) => {
+          if (!timer.running || !timer.endsAtMs) return timer;
+          const remaining = Math.max(0, Math.ceil((timer.endsAtMs - now) / 1000));
+          if (remaining === 0) {
+            if (!timer.completedNotified) {
+              finishedLabels.push(timer.label);
+            }
+            return {
+              ...timer,
+              remainingSeconds: 0,
+              running: false,
+              endsAtMs: null,
+              completedNotified: true,
+            };
+          }
+          if (remaining === timer.remainingSeconds) return timer;
+          return { ...timer, remainingSeconds: remaining };
+        })
+      );
+
+      if (finishedLabels.length > 0) {
+        playTimerChime();
+        finishedLabels.forEach((label) => {
+          showToast(`Timer complete: ${label}`);
+          void sendAppNotification({
+            title: 'Timer Complete — Maloxie',
+            body: `${label} is finished.`,
+            tag: `timer-${label}`,
+          });
+        });
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [hasRunningTimer]);
+
+  // Scheduled habit & meal reminder checker
+  useEffect(() => {
+    const checkReminders = () => {
+      const enabled = habitReminders.filter((r) => r.enabled);
+      if (enabled.length === 0) return;
+
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const currentHHMM = `${hh}:${mm}`;
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate()
+      ).padStart(2, '0')}`;
+      const isSunday = now.getDay() === 0;
+
+      let firedMap: Record<string, string> = {};
+      try {
+        firedMap = JSON.parse(
+          localStorage.getItem(REMINDER_FIRED_STORAGE_KEY) || '{}'
+        ) as Record<string, string>;
+      } catch {
+        firedMap = {};
+      }
+
+      let updated = false;
+      for (const rem of enabled) {
+        if (rem.cadence === 'sundays' && !isSunday) continue;
+        if (rem.time !== currentHHMM) continue;
+        const stamp = `${dateStr} ${currentHHMM}`;
+        if (firedMap[rem.id] === stamp) continue;
+
+        firedMap[rem.id] = stamp;
+        updated = true;
+        playTimerChime();
+        showToast(rem.title);
+        void sendAppNotification({
+          title: `${rem.title} — Maloxie`,
+          body: rem.message,
+          tag: `habit-${rem.id}`,
+        });
+      }
+
+      if (updated) {
+        try {
+          localStorage.setItem(REMINDER_FIRED_STORAGE_KEY, JSON.stringify(firedMap));
+        } catch {
+          // Ignore storage error
+        }
+      }
+    };
+
+    checkReminders();
+    const intervalId = setInterval(checkReminders, 15000);
+    return () => clearInterval(intervalId);
+  }, [habitReminders]);
+
+  const timerPushSignature = useMemo(
+    () =>
+      timers
+        .map((t) => `${t.id}:${t.running && t.endsAtMs ? t.endsAtMs : 'off'}`)
+        .join('|'),
+    [timers]
+  );
+
+  // Detect existing Web Push subscription on mount and sync schedule changes
+  useEffect(() => {
+    let active = true;
+    void getExistingPushSubscription().then((sub) => {
+      if (active) setPushSubscribed(Boolean(sub));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pushSubscribed) return;
+    void syncServerWebPushSchedule({
+      reminders: habitReminders,
+      timers,
+    });
+  }, [pushSubscribed, habitReminders, timerPushSignature]);
+
+  const handleRequestNotifications = async () => {
+    if (isWebPushSupported()) {
+      setPushBusy(true);
+      try {
+        const res = await subscribeToServerWebPush({
+          reminders: habitReminders,
+          timers,
+        });
+        setNotificationPermission(getNotificationPermission());
+        if (res.ok) {
+          setPushSubscribed(true);
+          showToast('Background Web Push enabled — alerts work even when closed');
+          return;
+        }
+        if (res.error) {
+          showToast(res.error);
+          return;
+        }
+      } finally {
+        setPushBusy(false);
+      }
+    }
+
+    const perm = await requestNotificationPermission();
+    setNotificationPermission(perm);
+    if (perm === 'granted') {
+      showToast('Browser notifications enabled');
+    } else if (perm === 'denied') {
+      showToast('Notifications blocked — in-app alerts remain active');
+    }
+  };
+
+  const handleDisablePush = async () => {
+    setPushBusy(true);
+    try {
+      await unsubscribeFromServerWebPush();
+      setPushSubscribed(false);
+      showToast('Background Web Push paused (in-app alerts remain active)');
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    playTimerChime();
+    if (pushSubscribed) {
+      const serverRes = await sendServerTestPush();
+      if (serverRes.sent) {
+        showToast('Server Web Push delivered');
+        return;
+      }
+    }
+
+    let perm = getNotificationPermission();
+    if (perm === 'default') {
+      perm = await requestNotificationPermission();
+      setNotificationPermission(perm);
+    }
+    const sent = await sendAppNotification({
+      title: 'Maloxie Alerts Ready',
+      body: 'Kitchen prep timers and daily habit reminders will notify you right here.',
+      tag: 'maloxie-test-alert',
+    });
+    showToast(
+      sent
+        ? 'Test notification sent'
+        : 'In-app chime played (enable background push for alerts when closed)'
+    );
+  };
+
+  const handleStartTimer = (label: string, minutes: number) => {
+    const durationSeconds = Math.max(60, Math.round(minutes * 60));
+    const now = Date.now();
+    const timer: KitchenTimer = {
+      id: `timer-${now}-${Math.random().toString(36).slice(2, 6)}`,
+      label,
+      durationSeconds,
+      remainingSeconds: durationSeconds,
+      running: true,
+      endsAtMs: now + durationSeconds * 1000,
+      completedNotified: false,
+    };
+    setTimers((prev) => [timer, ...prev]);
+    if (getNotificationPermission() === 'default') {
+      void requestNotificationPermission().then((p) => setNotificationPermission(p));
+    }
+    showToast(`Started ${minutes}m timer: ${label}`);
+  };
+
+  const handleToggleTimer = (id: string) => {
+    const now = Date.now();
+    setTimers((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        if (t.running) {
+          const rem = t.endsAtMs
+            ? Math.max(0, Math.ceil((t.endsAtMs - now) / 1000))
+            : t.remainingSeconds;
+          return { ...t, running: false, endsAtMs: null, remainingSeconds: rem };
+        }
+        const resumeSeconds = t.remainingSeconds > 0 ? t.remainingSeconds : t.durationSeconds;
+        return {
+          ...t,
+          running: true,
+          remainingSeconds: resumeSeconds,
+          endsAtMs: now + resumeSeconds * 1000,
+          completedNotified: false,
+        };
+      })
+    );
+  };
+
+  const handleResetTimer = (id: string) => {
+    setTimers((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              running: false,
+              endsAtMs: null,
+              remainingSeconds: t.durationSeconds,
+              completedNotified: false,
+            }
+          : t
+      )
+    );
+  };
+
+  const handleDeleteTimer = (id: string) => {
+    setTimers((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const handleAddTimerMinutes = (id: string, deltaMinutes: number) => {
+    const deltaSecs = deltaMinutes * 60;
+    const now = Date.now();
+    setTimers((prev) =>
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        const nextRem = Math.max(10, t.remainingSeconds + deltaSecs);
+        return {
+          ...t,
+          durationSeconds: Math.max(t.durationSeconds, nextRem),
+          remainingSeconds: nextRem,
+          endsAtMs: t.running ? now + nextRem * 1000 : null,
+          completedNotified: false,
+        };
+      })
+    );
+  };
+
+  const handleToggleReminder = async (id: string) => {
+    const target = habitReminders.find((r) => r.id === id);
+    const enabling = Boolean(target && !target.enabled);
+    const nextReminders = habitReminders.map((r) =>
+      r.id === id ? { ...r, enabled: !r.enabled } : r
+    );
+    setHabitReminders(nextReminders);
+
+    if (enabling && !pushSubscribed && isWebPushSupported()) {
+      const perm =
+        getNotificationPermission() === 'default'
+          ? await requestNotificationPermission()
+          : getNotificationPermission();
+      setNotificationPermission(perm);
+      if (perm === 'granted') {
+        const res = await subscribeToServerWebPush({
+          reminders: nextReminders,
+          timers,
+        });
+        if (res.ok) {
+          setPushSubscribed(true);
+        }
+      }
+    }
+  };
+
+  const handleUpdateReminderTime = (id: string, time: string) => {
+    setHabitReminders((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, time } : r))
+    );
+  };
+
+  const activeRunningTimer = timers.find((t) => t.running);
+
+  useEffect(() => {
     let unsubscribeSnapshot: (() => void) | undefined;
     let cancelled = false;
 
@@ -331,6 +783,26 @@ export default function App() {
         cloudInitialSyncDoneRef.current = false;
         setSyncStatus('idle');
         return;
+      }
+
+      if (signInWatchdogRef.current) {
+        clearTimeout(signInWatchdogRef.current);
+        signInWatchdogRef.current = null;
+      }
+      if (signInReleaseRef.current) {
+        clearTimeout(signInReleaseRef.current);
+        signInReleaseRef.current = null;
+      }
+      signInCancelCountRef.current = 0;
+      setAuthBusy(false);
+      setSignInNeedsNewTab(false);
+      setSignInIssueMessage(null);
+      if (typeof window !== 'undefined') {
+        const cleanUrl = new URL(window.location.href);
+        if (cleanUrl.searchParams.has('signin')) {
+          cleanUrl.searchParams.delete('signin');
+          window.history.replaceState({}, '', cleanUrl.toString());
+        }
       }
 
       cloudInitialSyncDoneRef.current = false;
@@ -377,27 +849,85 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      if (signInWatchdogRef.current) clearTimeout(signInWatchdogRef.current);
+      if (signInReleaseRef.current) clearTimeout(signInReleaseRef.current);
       unsubscribeAuth();
       if (unsubscribeSnapshot) unsubscribeSnapshot();
     };
   }, [applyPersistedState]);
 
+  const clearSignInTimers = useCallback(() => {
+    if (signInWatchdogRef.current) {
+      clearTimeout(signInWatchdogRef.current);
+      signInWatchdogRef.current = null;
+    }
+    if (signInReleaseRef.current) {
+      clearTimeout(signInReleaseRef.current);
+      signInReleaseRef.current = null;
+    }
+  }, []);
+
   const handleGoogleSignIn = async () => {
     if (authBusy) return;
+    clearSignInTimers();
+    const attemptId = ++signInAttemptRef.current;
     setAuthBusy(true);
+
+    signInWatchdogRef.current = setTimeout(() => {
+      if (signInAttemptRef.current !== attemptId) return;
+      setSignInNeedsNewTab(true);
+      setSignInIssueMessage(
+        'Sign-in is taking too long or looping here. Open Maloxie in a new tab to sign in directly.'
+      );
+    }, 7000);
+
+    signInReleaseRef.current = setTimeout(() => {
+      if (signInAttemptRef.current !== attemptId) return;
+      setAuthBusy(false);
+    }, 11000);
+
     try {
       const cred = await signInWithGoogle();
+      if (signInAttemptRef.current !== attemptId) return;
+      clearSignInTimers();
+      setSignInNeedsNewTab(false);
+      setSignInIssueMessage(null);
       const firstName = cred.user.displayName?.split(' ')[0] || 'account';
       showToast(`Signed in to ${firstName}'s cloud sync`);
     } catch (error) {
+      if (signInAttemptRef.current !== attemptId) return;
+      clearSignInTimers();
       const code = (error as { code?: string })?.code || '';
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      if (code === 'auth/popup-blocked') {
+        setSignInNeedsNewTab(true);
+        setSignInIssueMessage(
+          'Your browser blocked the sign-in popup. Open Maloxie in a new tab to sign in with Google.'
+        );
+        showToast('Popup blocked — open in a new tab to sign in');
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        signInCancelCountRef.current += 1;
+        if (isEmbedded || signInCancelCountRef.current >= 1) {
+          setSignInNeedsNewTab(true);
+          setSignInIssueMessage(
+            'Sign-in did not finish or bounced back. Open Maloxie in a new tab to avoid sign-in loops.'
+          );
+        }
         showToast('Sign-in cancelled');
       } else {
+        setSignInNeedsNewTab(true);
+        setSignInIssueMessage(
+          'Google sign-in could not complete here. Open Maloxie in a new tab to sign in.'
+        );
         showToast('Could not complete Google sign-in');
       }
     } finally {
-      setAuthBusy(false);
+      if (signInAttemptRef.current === attemptId) {
+        clearSignInTimers();
+        setAuthBusy(false);
+      }
     }
   };
 
@@ -1016,7 +1546,12 @@ export default function App() {
           intro
           mouseStrength={0.5}
           paused={Boolean(
-            detailRecipe || assignModalTarget || customMealOpen || templatesModalOpen
+            detailRecipe ||
+              assignModalTarget ||
+              customMealOpen ||
+              templatesModalOpen ||
+              (typeof window !== 'undefined' &&
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches)
           )}
           dpr={1}
           style={{ width: '100%', height: '100%' }}
@@ -1067,6 +1602,11 @@ export default function App() {
             logoSrc={MALOXIE_LOGO}
             authBusy={authBusy}
             authReady={authReady}
+            newTabSignInUrl={newTabSignInUrl}
+            isEmbedded={isEmbedded}
+            isStandaloneSignInTab={isStandaloneSignInTab}
+            signInNeedsNewTab={signInNeedsNewTab}
+            signInIssueMessage={signInIssueMessage}
             onGoogleSignIn={handleGoogleSignIn}
             onUseDemo={() => {
               setIsDemoMode(true);
@@ -1077,20 +1617,20 @@ export default function App() {
       ) : (
       <div className="relative z-10 flex flex-col flex-1">
       {/* Top Navigation Bar */}
-      <header data-theme="dark" className="h-16 bg-[#3B392D]/90 border-b border-[#D9D0CB]/25 px-4 sm:px-8 flex items-center justify-between gap-4 sm:gap-8 sticky top-0 z-40">
+      <header data-theme="dark" className="h-16 bg-[#3B392D]/90 border-b border-[#D9D0CB]/25 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 sticky top-0 z-40">
         <a
           href="#top"
           onClick={(e) => {
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="inline-flex items-center gap-3 font-display text-xl font-bold tracking-tight text-[#FAF8F6] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D0CB]/70 rounded"
+          className="inline-flex items-center gap-2 sm:gap-3 font-display text-lg sm:text-xl font-bold tracking-tight text-[#FAF8F6] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D0CB]/70 rounded"
         >
-          <MaloxieMark className="h-9 w-auto" />
+          <MaloxieMark className="h-7 sm:h-9 w-auto" />
           <span>Maloxie</span>
         </a>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#E5DFDA]">
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-[#E5DFDA]">
           {WORKSPACE_TABS.map((t) => (
             <button
               key={t.id}
@@ -1105,7 +1645,7 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {user ? (
             <div className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-[#2E2D24]/80 border border-[#D9D0CB]/25 text-xs text-[#FAF8F6]">
               {user.photoURL ? (
@@ -1171,38 +1711,68 @@ export default function App() {
                 type="button"
                 onClick={() => setIsDemoMode(false)}
                 title="Back to Sign-In Intro"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2E2D24]/75 border border-[#E4A88E]/35 text-[11px] font-medium text-[#E4A88E] hover:bg-[#2E2D24] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2E2D24]/75 border border-[#E4A88E]/35 text-[11px] font-medium text-[#E4A88E] hover:bg-[#2E2D24] transition-colors whitespace-nowrap"
               >
                 <span>Demo · Intro</span>
               </button>
               <BubbleButton
                 variant="dark"
-                size="md"
+                size="sm"
                 onClick={handleGoogleSignIn}
                 disabled={authBusy || !authReady}
               >
                 <Cloud className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">
-                  {authBusy ? 'Signing in...' : 'Sign In'}
-                </span>
-                <span className="sm:hidden">{authBusy ? '...' : 'Sign In'}</span>
+                <span>{authBusy ? '...' : 'Sign In'}</span>
               </BubbleButton>
             </div>
           )}
 
+          <PWAInstallButton />
+
           <BubbleButton
             variant="primary"
-            size="md"
+            size="sm"
             onClick={() => {
               setCustomMealMode('manual');
               setCustomMealOpen(true);
             }}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Quick-Add Meal</span>
+            <span className="hidden sm:inline">Quick-Add Meal</span>
+            <span className="sm:hidden">Add Meal</span>
           </BubbleButton>
         </div>
       </header>
+
+      {!user && signInNeedsNewTab && (
+        <div className="px-4 sm:px-6 pt-3 max-w-[1440px] mx-auto w-full">
+          <div className="rounded-xl bg-[#2E2D24]/95 border border-[#E4A88E]/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#FAF8F6] shadow-md">
+            <span>
+              {signInIssueMessage ||
+                'Sign-in looping or blocked? Open Maloxie in a new tab to sign in with Google.'}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={newTabSignInUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B86B4B] hover:bg-[#a65c3e] text-[#FAF8F6] font-semibold transition-colors"
+              >
+                <ExternalLink className="w-3 h-3 shrink-0" />
+                <span>Open in new tab to sign in</span>
+              </a>
+              <button
+                type="button"
+                aria-label="Dismiss sign-in notice"
+                onClick={() => setSignInNeedsNewTab(false)}
+                className="p-1 rounded-full text-[#D9D0CB] hover:text-[#FAF8F6] hover:bg-[#FAF8F6]/10 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Compact Weekly Snapshot Overview */}
       <section
@@ -1292,6 +1862,17 @@ export default function App() {
           </div>
 
           <div className="flex items-center justify-between lg:justify-end gap-3 px-1">
+            {activeRunningTimer && (
+              <button
+                type="button"
+                onClick={() => navigateAndScroll('prep')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2E2D24] text-[#FAF8F6] text-xs font-mono tabular-nums hover:bg-[#3B392D] transition-colors"
+                title="View running prep timer"
+              >
+                <Timer className="w-3.5 h-3.5 text-[#E4A88E]" />
+                <span>{formatTimerClock(activeRunningTimer.remainingSeconds)}</span>
+              </button>
+            )}
             <span className="text-xs text-[#6A6754] font-mono tabular-nums">
               Week {activeWeekIndex + 1} of {planningHorizonWeeks} ·{' '}
               {formatWeekRangeLabel(activeWeekDates)}
@@ -1417,6 +1998,22 @@ export default function App() {
               completedPrepTaskIds={completedPrepTaskIds}
               onTogglePrepTask={handleTogglePrepTask}
               onAssignBatchWithLeftover={handleAssignBatchWithLeftover}
+              timers={timers}
+              onStartTimer={handleStartTimer}
+              onToggleTimer={handleToggleTimer}
+              onResetTimer={handleResetTimer}
+              onDeleteTimer={handleDeleteTimer}
+              onAddTimerMinutes={handleAddTimerMinutes}
+              habitReminders={habitReminders}
+              notificationPermission={notificationPermission}
+              pushSupported={isWebPushSupported()}
+              pushSubscribed={pushSubscribed}
+              pushBusy={pushBusy}
+              onRequestNotifications={handleRequestNotifications}
+              onDisablePush={handleDisablePush}
+              onSendTestNotification={handleSendTestNotification}
+              onToggleReminder={handleToggleReminder}
+              onUpdateReminderTime={handleUpdateReminderTime}
             />
           )}
         </main>
@@ -1508,6 +2105,8 @@ export default function App() {
           <span>{toastMessage}</span>
         </div>
       )}
+
+      <OfflineIndicator />
       </SoapBubbleMaterial>
     </div>
   );

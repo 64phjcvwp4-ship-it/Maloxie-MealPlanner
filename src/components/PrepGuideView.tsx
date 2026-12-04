@@ -1,5 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Bell,
+  BellRing,
   Check,
   ChefHat,
   Layers,
@@ -7,6 +9,12 @@ import {
   DollarSign,
   CornerDownRight,
   Clock,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Timer,
+  Trash2,
 } from 'lucide-react';
 import { DayPlan, MealSlotType, PricingConfig, Recipe } from '../types/mealPlanner';
 import {
@@ -18,6 +26,11 @@ import {
 import { formatCurrency } from '../utils/currencyUtils';
 import { addDaysISO, formatWeekRangeLabel } from '../utils/dateUtils';
 import { getRecipeCarouselSrc } from '../utils/recipeCardDataUri';
+import {
+  formatTimerClock,
+  type HabitReminder,
+  type KitchenTimer,
+} from '../utils/notifications';
 import { BubbleButton } from './BubbleControls';
 import AnimatedContent from '../../components/AnimatedContent';
 import Masonry, { type MasonryItem } from '../../components/Masonry';
@@ -40,6 +53,22 @@ interface PrepGuideViewProps {
     recipeId: string,
     leftoverDate: string
   ) => void;
+  timers: KitchenTimer[];
+  onStartTimer: (label: string, minutes: number) => void;
+  onToggleTimer: (id: string) => void;
+  onResetTimer: (id: string) => void;
+  onDeleteTimer: (id: string) => void;
+  onAddTimerMinutes: (id: string, deltaMinutes: number) => void;
+  habitReminders: HabitReminder[];
+  notificationPermission: NotificationPermission | 'unsupported';
+  pushSupported: boolean;
+  pushSubscribed: boolean;
+  pushBusy: boolean;
+  onRequestNotifications: () => void;
+  onDisablePush: () => void;
+  onSendTestNotification: () => void;
+  onToggleReminder: (id: string) => void;
+  onUpdateReminderTime: (id: string, time: string) => void;
 }
 
 export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
@@ -55,7 +84,25 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
   completedPrepTaskIds,
   onTogglePrepTask,
   onAssignBatchWithLeftover,
+  timers,
+  onStartTimer,
+  onToggleTimer,
+  onResetTimer,
+  onDeleteTimer,
+  onAddTimerMinutes,
+  habitReminders,
+  notificationPermission,
+  pushSupported,
+  pushSubscribed,
+  pushBusy,
+  onRequestNotifications,
+  onDisablePush,
+  onSendTestNotification,
+  onToggleReminder,
+  onUpdateReminderTime,
 }) => {
+  const [customTimerLabel, setCustomTimerLabel] = useState('');
+  const [customTimerMins, setCustomTimerMins] = useState('15');
   const weekDates = weeksDates[activeWeekIndex] || weeksDates[0] || [];
 
   const prepTasks = useMemo(
@@ -162,6 +209,256 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
         </div>
       </div>
 
+      {/* Timers & Habit Notifications Studio */}
+      <section
+        aria-label="Prep timers and habit reminders"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
+        {/* Kitchen & Prep Timers */}
+        <div className="lg:col-span-6 bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Timer className="w-4 h-4 text-[#B86B4B]" />
+              <div>
+                <h2 className="text-sm font-semibold text-[#2E2D24]">
+                  Cooking &amp; Prep Timers
+                </h2>
+                <p className="text-xs text-[#6A6754]">
+                  Countdown runs across tabs and alerts you when finished
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {[5, 15, 25, 45].map((mins) => (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => onStartTimer(`${mins}m Prep Timer`, mins)}
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] hover:border-[#6A6754] text-xs font-mono font-medium text-[#2E2D24] transition-colors"
+                >
+                  +{mins}m
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-5 space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const mins = Math.max(1, Math.min(240, Number(customTimerMins) || 15));
+                const label = customTimerLabel.trim() || `${mins}m Kitchen Timer`;
+                onStartTimer(label, mins);
+                setCustomTimerLabel('');
+              }}
+              className="flex flex-col sm:flex-row gap-2"
+            >
+              <input
+                type="text"
+                value={customTimerLabel}
+                onChange={(e) => setCustomTimerLabel(e.target.value)}
+                placeholder="Timer label (e.g. Roast broccoli)"
+                className="flex-1 min-w-0 px-3 py-2 text-xs bg-[#FAF8F6] border border-[#D9D0CB] rounded-lg text-[#2E2D24] placeholder:text-[#908B6F] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  step={1}
+                  aria-label="Timer minutes"
+                  value={customTimerMins}
+                  onChange={(e) => setCustomTimerMins(e.target.value)}
+                  className="w-20 px-2.5 py-2 text-xs font-mono tabular-nums bg-[#FAF8F6] border border-[#D9D0CB] rounded-lg text-[#2E2D24] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
+                />
+                <span className="text-xs text-[#6A6754]">min</span>
+                <BubbleButton type="submit" variant="terracotta" size="sm">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Start</span>
+                </BubbleButton>
+              </div>
+            </form>
+
+            {timers.length === 0 ? (
+              <p className="text-xs text-[#6A6754] py-2">
+                No active timers. Tap a preset above, add a custom timer, or start one directly from any Sunday prep step.
+              </p>
+            ) : (
+              <div className="divide-y divide-[#D9D0CB] border border-[#D9D0CB] rounded-xl bg-[#FAF8F6] overflow-hidden">
+                {timers.map((timer) => {
+                  const finished = timer.remainingSeconds === 0 && !timer.running;
+                  return (
+                    <div
+                      key={timer.id}
+                      className={`px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 ${
+                        finished ? 'bg-[#F7ECE6]' : ''
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-[#2E2D24] truncate">
+                          {timer.label}
+                        </div>
+                        <div
+                          className={`font-mono text-base font-bold tabular-nums ${
+                            finished
+                              ? 'text-[#9E5236]'
+                              : timer.running
+                              ? 'text-[#14532D]'
+                              : 'text-[#4A483A]'
+                          }`}
+                        >
+                          {finished ? 'Done · 00:00' : formatTimerClock(timer.remainingSeconds)}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onAddTimerMinutes(timer.id, 1)}
+                          className="px-2 py-1.5 min-h-[34px] rounded-lg border border-[#D9D0CB] text-[11px] font-mono text-[#4A483A] hover:border-[#6A6754]"
+                        >
+                          +1m
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={timer.running ? `Pause ${timer.label}` : `Resume ${timer.label}`}
+                          onClick={() => onToggleTimer(timer.id)}
+                          className="p-2 min-w-[36px] min-h-[36px] rounded-lg bg-[#3B392D] text-[#FAF8F6] hover:bg-[#2E2D24] flex items-center justify-center"
+                        >
+                          {timer.running ? (
+                            <Pause className="w-3.5 h-3.5" />
+                          ) : (
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Reset ${timer.label}`}
+                          onClick={() => onResetTimer(timer.id)}
+                          className="p-2 min-w-[36px] min-h-[36px] rounded-lg border border-[#D9D0CB] text-[#4A483A] hover:border-[#6A6754] flex items-center justify-center"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${timer.label}`}
+                          onClick={() => onDeleteTimer(timer.id)}
+                          className="p-2 min-w-[36px] min-h-[36px] rounded-lg border border-[#D9D0CB] text-[#6A6754] hover:text-[#B43C2E] hover:border-[#B43C2E]/40 flex items-center justify-center"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Habit & Meal Reminders */}
+        <div className="lg:col-span-6 bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <BellRing className="w-4 h-4 text-[#6A6754]" />
+              <div>
+                <h2 className="text-sm font-semibold text-[#2E2D24]">
+                  Background Push &amp; Habit Reminders
+                </h2>
+                <p className="text-xs text-[#6A6754]">
+                  {pushSubscribed
+                    ? 'Background push synced — alerts fire even when the browser is closed'
+                    : notificationPermission === 'denied'
+                    ? 'Blocked in browser settings — in-app sound & toasts remain active'
+                    : notificationPermission === 'unsupported'
+                    ? 'Browser notifications unavailable — in-app chimes active'
+                    : pushSupported
+                    ? 'Enable background Web Push so timers & habit alerts fire even when closed'
+                    : 'Enable browser alerts for meal check-ins and Sunday batch prep'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {pushSubscribed ? (
+                <BubbleButton
+                  variant="default"
+                  size="xs"
+                  onClick={onDisablePush}
+                  disabled={pushBusy}
+                >
+                  <span>{pushBusy ? '...' : 'Pause Push'}</span>
+                </BubbleButton>
+              ) : (
+                notificationPermission !== 'unsupported' && (
+                  <BubbleButton
+                    variant="terracotta"
+                    size="xs"
+                    onClick={onRequestNotifications}
+                    disabled={pushBusy}
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    <span>{pushBusy ? 'Enabling...' : 'Enable Push'}</span>
+                  </BubbleButton>
+                )
+              )}
+              <BubbleButton
+                variant="default"
+                size="xs"
+                onClick={onSendTestNotification}
+              >
+                <span>{pushSubscribed ? 'Test Push' : 'Test Alert'}</span>
+              </BubbleButton>
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#D9D0CB]">
+            {habitReminders.map((reminder) => (
+              <div
+                key={reminder.id}
+                className="px-5 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-[#2E2D24]">
+                    {reminder.title}
+                  </div>
+                  <div className="text-[11px] text-[#6A6754] truncate">
+                    {reminder.cadence === 'sundays' ? 'Every Sunday' : 'Daily'} · {reminder.message}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <input
+                    type="time"
+                    aria-label={`${reminder.title} time`}
+                    value={reminder.time}
+                    onChange={(e) => onUpdateReminderTime(reminder.id, e.target.value)}
+                    className="px-2 py-1.5 min-h-[34px] text-xs font-mono tabular-nums bg-[#FAF8F6] border border-[#D9D0CB] rounded-lg text-[#2E2D24] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
+                  />
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={reminder.enabled}
+                    aria-label={`Toggle ${reminder.title}`}
+                    onClick={() => onToggleReminder(reminder.id)}
+                    className={`px-3 py-1.5 min-h-[34px] rounded-full text-xs font-semibold transition-colors ${
+                      reminder.enabled
+                        ? 'bg-[#6A6754] text-[#FAF8F6]'
+                        : 'bg-[#EAE4E0] text-[#4A483A] hover:bg-[#D9D0CB]'
+                    }`}
+                  >
+                    {reminder.enabled ? 'On' : 'Off'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="px-5 py-2.5 bg-[#F3EFEC]/50 border-t border-[#D9D0CB]/80 text-[11px] text-[#6A6754]">
+            On iPhone or iPad, add Maloxie to your Home Screen first so background Web Push stays active when the app is closed.
+          </div>
+        </div>
+      </section>
+
       {/* Main Two-Column Studio */}
       <AnimatedContent
         distance={20}
@@ -235,8 +532,18 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-[#4A483A] leading-relaxed">{task.detail}</p>
-                      <div className="text-[11px] font-medium text-[#9E5236]">
-                        Phase: {task.phase}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <span className="text-[11px] font-medium text-[#9E5236]">
+                          Phase: {task.phase}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onStartTimer(task.title, task.estimatedMinutes)}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4A483A] hover:text-[#2E2D24] underline underline-offset-4"
+                        >
+                          <Timer className="w-3 h-3 text-[#B86B4B]" />
+                          <span>Start {task.estimatedMinutes}m timer</span>
+                        </button>
                       </div>
                     </div>
                   </div>

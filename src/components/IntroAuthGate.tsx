@@ -1,14 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowRight, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, ExternalLink, Play, RefreshCw, Sparkles } from 'lucide-react';
 import MetallicPaint from '../../components/MetallicPaint';
 import { BubbleButton } from './BubbleControls';
 import { MaloxieMark, getCroppedMaloxieMaskSrc } from './MaloxieMark';
+import { PWAInstallButton } from './PWAControls';
 
 interface IntroAuthGateProps {
   logoSrc: string;
   authBusy: boolean;
   authReady: boolean;
+  newTabSignInUrl: string;
+  isEmbedded: boolean;
+  isStandaloneSignInTab: boolean;
+  signInNeedsNewTab: boolean;
+  signInIssueMessage: string | null;
   onGoogleSignIn: () => void;
   onUseDemo: () => void;
 }
@@ -17,6 +23,11 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
   logoSrc,
   authBusy,
   authReady,
+  newTabSignInUrl,
+  isEmbedded,
+  isStandaloneSignInTab,
+  signInNeedsNewTab,
+  signInIssueMessage,
   onGoogleSignIn,
   onUseDemo,
 }) => {
@@ -144,6 +155,12 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
             interactive demo.
           </p>
 
+          {isStandaloneSignInTab && !isEmbedded && !signInNeedsNewTab && (
+            <div className="intro-stagger rounded-xl bg-[#2E2D24]/85 border border-[#908B6F]/45 px-3.5 py-2.5 text-xs text-[#FAF8F6] max-w-md">
+              Full browser tab ready — tap <strong className="font-semibold text-[#E4A88E]">Sign in with Google</strong> below to connect your account.
+            </div>
+          )}
+
           <div className="intro-stagger flex flex-wrap items-center gap-3 pt-2">
             <BubbleButton
               variant="terracotta"
@@ -169,14 +186,68 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
               variant="dark"
               size="md"
               onClick={onUseDemo}
-              disabled={authBusy}
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Use Demo</span>
             </BubbleButton>
           </div>
 
-          <p className="intro-stagger text-xs text-[#D9D0CB]/70 flex items-center gap-1.5 pt-1">
+          {signInNeedsNewTab ? (
+            <div className="intro-stagger rounded-2xl bg-[#2E2D24]/90 border border-[#E4A88E]/50 p-4 max-w-md space-y-3 shadow-lg">
+              <p className="text-xs sm:text-sm text-[#FAF8F6] leading-relaxed">
+                {signInIssueMessage ||
+                  'Sign-in seems stuck or looping here. Open Maloxie in a new tab to sign in with Google directly.'}
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={newTabSignInUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B86B4B] hover:bg-[#a65c3e] text-[#FAF8F6] text-xs font-semibold transition-colors shadow-sm"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                  <span>Open in new tab to sign in</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={onGoogleSignIn}
+                  disabled={!authReady}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#D9D0CB]/30 text-[#E5DFDA] hover:text-[#FAF8F6] hover:border-[#D9D0CB]/60 text-xs font-medium transition-colors disabled:opacity-50"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Try again here</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="intro-stagger flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D9D0CB]/80">
+              <span>
+                {isEmbedded
+                  ? 'Sign-in looping or blocked in this preview?'
+                  : 'Sign-in stuck in a loop?'}
+              </span>
+              <a
+                href={newTabSignInUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[#E4A88E] hover:text-[#FAF8F6] underline underline-offset-4 font-medium transition-colors"
+              >
+                <span>Sign in in a new tab</span>
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+            </div>
+          )}
+
+          <div className="intro-stagger pt-0.5 flex flex-wrap items-center gap-3">
+            <PWAInstallButton
+              compactOnMobile={false}
+              label="Add to Home Screen"
+              variant="default"
+              size="sm"
+            />
+          </div>
+
+          <p className="intro-stagger text-xs text-[#D9D0CB]/70 flex items-center gap-1.5 pt-0.5">
             <Sparkles className="w-3.5 h-3.5 text-[#E4A88E] shrink-0" />
             <span>
               Google sign-in syncs privately to your account · Demo saves locally in your browser
