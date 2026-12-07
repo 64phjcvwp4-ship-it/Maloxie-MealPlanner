@@ -149,14 +149,14 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
     <>
       {/* Floating Crystal Ball Launcher when Drawer is Closed */}
       {!open && (
-        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5">
+        <div className="fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setOpen(true)}
             aria-label="Open Maloxie AI"
-            className="group relative flex items-center gap-2.5 rounded-full bg-[#2E2D24]/92 hover:bg-[#2E2D24] border border-[#D9D0CB]/35 pl-1.5 pr-4 py-1.5 shadow-[0_14px_34px_rgba(20,19,15,0.48)] transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D0CB]"
+            className="group relative flex items-center gap-2 sm:gap-2.5 rounded-full bg-[#2E2D24]/94 hover:bg-[#2E2D24] border border-[#D9D0CB]/35 pl-1 pr-3 py-1 sm:pl-1.5 sm:pr-4 sm:py-1.5 shadow-[0_14px_34px_rgba(20,19,15,0.48)] transition-transform duration-200 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D9D0CB]"
           >
-            <div className="w-11 h-11 rounded-full overflow-hidden shrink-0">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-full overflow-hidden shrink-0">
               <Strands
                 colors={CRYSTAL_COLORS}
                 count={3}
@@ -176,7 +176,7 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
               <div className="font-display text-xs font-semibold text-[#FAF8F6] whitespace-nowrap">
                 Maloxie AI
               </div>
-              <div className="text-[11px] text-[#D9D0CB] whitespace-nowrap">
+              <div className="hidden sm:block text-[11px] text-[#D9D0CB] whitespace-nowrap">
                 Plan &amp; feedback
               </div>
             </div>

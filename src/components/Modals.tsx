@@ -284,7 +284,6 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
 
   if (!recipe) return null;
 
-  const activeCurrency = getCurrencyOption(pricing.currencyCode);
   const scale = servings / Math.max(1, recipe.servings);
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
   const totalRecipeCost = recipe.ingredients.reduce(

@@ -551,9 +551,9 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar: Week Selector + Studio Toggle */}
-      <div className="bg-[#FAF8F6]/90 maloxie-peach-block rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-[#EAE4E0]/80 rounded-full overflow-x-auto">
+      <div className="bg-[#FAF8F6]/90 maloxie-peach-block rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-[#EAE4E0]/80 rounded-2xl sm:rounded-full max-w-full sm:overflow-x-auto">
             {weeksDates.map((dates, idx) => (
               <BubbleButton
                 key={idx}
@@ -581,7 +581,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <BubbleButton
             variant={studioOpen && studioMode === 'estimator' ? 'dark' : 'sage'}
             size="sm"
@@ -620,32 +620,34 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
 
       {/* Expandable Target Studio & TDEE Calculator */}
       {studioOpen && (
-        <section className="bg-[#FAF8F6]/92 maloxie-peach-block rounded-2xl p-6 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#D9D0CB]/80">
-            <div className="flex items-center gap-1 p-1 bg-[#EAE4E0] rounded-full">
+        <section className="bg-[#FAF8F6]/92 maloxie-peach-block rounded-2xl p-4 sm:p-6 space-y-6 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-[#D9D0CB]/80">
+            <div className="w-full sm:w-auto max-w-full grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-[#EAE4E0] rounded-2xl sm:rounded-full">
               <button
                 type="button"
                 onClick={() => setStudioMode('macros')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-medium transition-colors min-w-0 whitespace-nowrap ${
                   studioMode === 'macros'
                     ? 'bg-[#2E2D24] text-[#FAF8F6]'
                     : 'text-[#4A483A] hover:text-[#2E2D24]'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Macro &amp; Budget Studio</span>
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden truncate">Macro Studio</span>
+                <span className="hidden sm:inline">Macro &amp; Budget Studio</span>
               </button>
               <button
                 type="button"
                 onClick={() => setStudioMode('estimator')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-medium transition-colors min-w-0 whitespace-nowrap ${
                   studioMode === 'estimator'
                     ? 'bg-[#2E2D24] text-[#FAF8F6]'
                     : 'text-[#4A483A] hover:text-[#2E2D24]'
                 }`}
               >
-                <Calculator className="w-3.5 h-3.5" />
-                <span>Daily Needs Estimator (TDEE)</span>
+                <Calculator className="w-3.5 h-3.5 shrink-0" />
+                <span className="sm:hidden truncate">Daily Estimate</span>
+                <span className="hidden sm:inline">Daily Needs Estimator (TDEE)</span>
               </button>
             </div>
 
@@ -653,17 +655,17 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSyncCaloriesToMacros((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9D0CB] bg-[#F3EFEC] hover:bg-[#EAE4E0] text-xs font-medium text-[#2E2D24] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#D9D0CB] bg-[#F3EFEC] hover:bg-[#EAE4E0] text-[11px] sm:text-xs font-medium text-[#2E2D24] transition-colors max-w-full"
               >
                 {syncCaloriesToMacros ? (
                   <>
-                    <Lock className="w-3.5 h-3.5 text-[#6A6754]" />
-                    <span>Calories auto-synced to macros (4/4/9)</span>
+                    <Lock className="w-3.5 h-3.5 text-[#6A6754] shrink-0" />
+                    <span className="truncate">Calories auto-synced to macros (4/4/9)</span>
                   </>
                 ) : (
                   <>
-                    <Unlock className="w-3.5 h-3.5 text-[#908B6F]" />
-                    <span>Calories unlocked (manual override)</span>
+                    <Unlock className="w-3.5 h-3.5 text-[#908B6F] shrink-0" />
+                    <span className="truncate">Calories unlocked (manual override)</span>
                   </>
                 )}
               </button>
@@ -1136,15 +1138,15 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               </div>
 
               {/* Calculated TDEE Summary */}
-              <div className="lg:col-span-5 bg-[#F3EFEC]/80 border border-[#D9D0CB] rounded-xl p-5 space-y-4">
-                <div className="flex items-baseline justify-between">
+              <div className="lg:col-span-5 bg-[#F3EFEC]/80 border border-[#D9D0CB] rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <div className="text-xs text-[#6A6754]">Estimated Daily Target</div>
                     <div className="font-mono text-2xl font-bold tabular-nums text-[#2E2D24] mt-0.5">
                       {tdeeEstimate.targetCalories.toLocaleString()} kcal
                     </div>
                   </div>
-                  <div className="text-right text-xs font-mono tabular-nums text-[#6A6754]">
+                  <div className="sm:text-right text-xs font-mono tabular-nums text-[#6A6754]">
                     <div>BMR: {tdeeEstimate.bmr} kcal</div>
                     <div>Maintenance: {tdeeEstimate.maintenance} kcal</div>
                   </div>

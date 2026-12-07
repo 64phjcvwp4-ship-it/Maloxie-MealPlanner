@@ -293,7 +293,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
       </main>
 
       {/* Bottom Cover Hints */}
-      <footer className="relative z-10 max-w-6xl mx-auto w-full flex items-center justify-between text-[11px] font-mono text-[#D9D0CB]/60">
+      <footer className="relative z-10 max-w-6xl mx-auto w-full flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[11px] font-mono text-[#D9D0CB]/60">
         <button
           type="button"
           onClick={handleReplay}
@@ -301,6 +301,9 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
         >
           Click the emblem to replay
         </button>
+        <span className="text-[#D9D0CB]/55 text-center">
+          All components used are from React Bits and React Drops
+        </span>
         <button
           type="button"
           onClick={onUseDemo}

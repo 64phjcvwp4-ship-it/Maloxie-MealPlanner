@@ -140,6 +140,21 @@ test.describe('Maloxie visual regression across iPad & phone viewports', () => {
       mask: [page.locator('[role="status"]')],
       timeout: 12_000,
     });
+
+    // 4. Nutrition & Targets -> TDEE Calculator button containment check
+    await page.getByRole('button', { name: /Nutrition & Targets/i }).click();
+    await page.getByRole('button', { name: /TDEE Calculator/i }).click();
+    const tdeeTabBtn = page.getByRole('button', { name: /Daily Estimate|Daily Needs Estimator/i });
+    await expect(tdeeTabBtn).toBeVisible();
+    const fitsInBlock = await tdeeTabBtn.evaluate((btn) => {
+      const card = btn.closest('section');
+      if (!card) return false;
+      const bRect = btn.getBoundingClientRect();
+      const cRect = card.getBoundingClientRect();
+      return bRect.left >= cRect.left - 1 && bRect.right <= cRect.right + 1;
+    });
+    expect(fitsInBlock).toBe(true);
+    await assertNoHorizontalOverflow(page);
     expect(pageErrors).toEqual([]);
   });
 

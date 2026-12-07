@@ -1615,9 +1615,9 @@ export default function App() {
           />
         </div>
       ) : (
-      <div className="relative z-10 flex flex-col flex-1">
+      <div className="relative z-10 flex flex-col flex-1 min-w-0 overflow-x-clip">
       {/* Top Navigation Bar */}
-      <header data-theme="dark" className="h-16 bg-[#3B392D]/90 border-b border-[#D9D0CB]/25 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 sticky top-0 z-40">
+      <header data-theme="dark" className="h-16 bg-[#3B392D] border-b border-[#D9D0CB]/25 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 sticky top-0 z-40 shadow-[0_6px_20px_rgba(20,19,15,0.28)]">
         <a
           href="#top"
           onClick={(e) => {
@@ -1830,7 +1830,7 @@ export default function App() {
       {/* Main Meal Planner Workspace */}
       <div
         ref={workspaceRef}
-        className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pb-12 space-y-5"
+        className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pb-24 sm:pb-20 space-y-5 min-w-0"
       >
         {/* Workspace Navigation Tabs & Contextual Summary */}
         <div className="bg-[#FAF8F6]/88 maloxie-peach-block rounded-2xl p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -2017,6 +2017,10 @@ export default function App() {
             />
           )}
         </main>
+
+        <footer className="pt-2 pb-1 text-center text-[11px] text-[#E5DFDA]/70">
+          All components used are from React Bits and React Drops
+        </footer>
       </div>
 
       {/* Modals */}
