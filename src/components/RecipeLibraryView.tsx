@@ -8,6 +8,7 @@ import {
   Columns3,
   ChevronLeft,
   ChevronRight,
+  FileText,
   Link2,
 } from 'lucide-react';
 import {
@@ -32,6 +33,7 @@ interface RecipeLibraryViewProps {
   onSelectRecipe: (recipe: Recipe) => void;
   onOpenCustomModal: () => void;
   onOpenImportModal?: () => void;
+  hasServerImport?: boolean;
 }
 
 const DIETARY_FILTERS: Array<'All' | DietaryTag> = [
@@ -53,6 +55,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
   onSelectRecipe,
   onOpenCustomModal,
   onOpenImportModal,
+  hasServerImport = false,
 }) => {
   const [query, setQuery] = useState('');
   const [slotTab, setSlotTab] = useState<'all' | 'favorites' | MealSlotType>('all');
@@ -175,8 +178,17 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
                 size="md"
                 onClick={onOpenImportModal}
               >
-                <Link2 className="w-3.5 h-3.5" />
-                <span>Import URL</span>
+                {hasServerImport ? (
+                  <>
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Import Recipe</span>
+                  </>
+                ) : (
+                  <>
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Import / Paste Recipe</span>
+                  </>
+                )}
               </BubbleButton>
             )}
 

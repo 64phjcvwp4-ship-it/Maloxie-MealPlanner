@@ -11,6 +11,7 @@ import {
   Link2,
   Loader2,
   FileText,
+  Sparkles,
 } from 'lucide-react';
 import {
   DietaryTag,
@@ -1136,7 +1137,50 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
             </div>
 
             {importTab === 'paste' ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
+                {/* 3-Step Visual How-To Cue */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
+                    <span className="w-5 h-5 rounded-md bg-[#3B392D] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                      1
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
+                        Copy recipe text
+                      </div>
+                      <div className="text-[10px] text-[#6A6754] leading-snug mt-0.5">
+                        From any website, blog, video caption, or Notes
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
+                    <span className="w-5 h-5 rounded-md bg-[#B86B4B] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                      2
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
+                        Paste &amp; parse
+                      </div>
+                      <div className="text-[10px] text-[#6A6754] leading-snug mt-0.5">
+                        Auto-fills ingredients, times, macros &amp; steps
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
+                    <span className="w-5 h-5 rounded-md bg-[#6A6754] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                      3
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
+                        Review &amp; save
+                      </div>
+                      <div className="text-[10px] text-[#6A6754] leading-snug mt-0.5">
+                        Tweak details below, then tap Save to Library
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <textarea
                   ref={pasteTextareaRef}
                   rows={4}
@@ -1147,9 +1191,19 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                   className="w-full px-3 py-2 text-xs bg-[#FAF8F6] text-[#2E2D24] placeholder:text-[#908B6F] border border-[#D9D0CB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#6A6754]">
-                    Works 100% offline — auto-detects title, ingredients, categories &amp; steps
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImportError(null);
+                      setPastedRecipeText(
+                        `Garlic Butter Chicken Bowls\nServings: 2 | Prep: 10m | Cook: 15m | 510 kcal | 42g protein | 28g carbs | 22g fat\nIngredients:\n- 300g chicken breast\n- 1 tbsp olive oil\n- 1 tbsp butter\n- 2 cups baby spinach\n- 1 cup cooked jasmine rice\nInstructions:\n1. Season chicken and sear in olive oil over medium-high heat.\n2. Swirl in butter and garlic, then toss with spinach and serve over rice.`
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9E5236] hover:text-[#7D3F28] underline underline-offset-2 transition-colors"
+                  >
+                    <Sparkles className="w-3 h-3 shrink-0" />
+                    <span>Fill an example to see how it works</span>
+                  </button>
                   <BubbleButton
                     variant="terracotta"
                     size="sm"

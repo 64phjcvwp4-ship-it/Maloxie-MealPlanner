@@ -2251,6 +2251,7 @@ export default function App() {
                 setCustomMealMode('import');
                 setCustomMealOpen(true);
               }}
+              hasServerImport={pushBackendAvailable}
             />
           )}
 
