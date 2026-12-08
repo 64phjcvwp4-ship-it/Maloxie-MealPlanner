@@ -18,9 +18,11 @@ import {
   Ingredient,
   MealSlotType,
   MealTemplate,
+  NutritionTargets,
   PricingConfig,
   Recipe,
 } from '../types/mealPlanner';
+import { buildTargetMatchedTemplate, getTemplateMatchScore } from '../data/templates';
 import { GROCERY_CATEGORY_ORDER, MEAL_SLOT_LABELS, formatQuantity } from '../utils/groceryUtils';
 import {
   convertBaseUsdToLocal,
@@ -1385,6 +1387,8 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
 interface ApplyTemplateModalProps {
   open: boolean;
   templates: MealTemplate[];
+  targets: NutritionTargets;
+  recipes: Recipe[];
   activeWeekIndex: number;
   planningHorizonWeeks: number;
   pricing: PricingConfig;
@@ -1396,6 +1400,8 @@ interface ApplyTemplateModalProps {
 export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
   open,
   templates,
+  targets,
+  recipes,
   activeWeekIndex,
   planningHorizonWeeks,
   pricing,
@@ -1405,6 +1411,23 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
 }) => {
   const [applyScope, setApplyScope] = useState<'current' | 'all'>('current');
   const [customName, setCustomName] = useState('');
+
+  const targetMatchedTemplate = useMemo(
+    () => buildTargetMatchedTemplate(targets, recipes),
+    [targets, recipes]
+  );
+
+  const rankedTemplates = useMemo(() => {
+    return [...templates].sort((a, b) => {
+      const aCustom = a.id.startsWith('custom-') ? 1 : 0;
+      const bCustom = b.id.startsWith('custom-') ? 1 : 0;
+      if (aCustom !== bCustom) return bCustom - aCustom;
+      return (
+        getTemplateMatchScore(b, targets).matchPercent -
+        getTemplateMatchScore(a, targets).matchPercent
+      );
+    });
+  }, [templates, targets]);
 
   if (!open) return null;
 
@@ -1422,7 +1445,7 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
               Meal Plan Templates
             </h2>
             <p className="text-xs text-[#6A6754] mt-0.5">
-              Populate a full 7-day plan with built-in leftovers, or save your current week.
+              Matched to your {targets.calories.toLocaleString()} kcal · {targets.protein}g protein daily target, or pick a curated goal plan.
             </p>
           </div>
           <BubbleIconButton
@@ -1437,7 +1460,7 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
 
         <div className="px-6 py-3 border-b border-[#D9D0CB] bg-[#F3EFEC] flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-medium text-[#4A483A]">Apply template to:</span>
-          <div className="flex items-center gap-1.5 p-1 bg-[#EAE4E0] rounded-xl">
+          <div className="flex items-center gap-1.5 p-1 bg-[#EAE4E0] rounded-full">
             <BubbleButton
               variant={applyScope === 'current' ? 'dark' : 'default'}
               size="sm"
@@ -1456,46 +1479,108 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-[#D9D0CB]">
-          {templates.map((tmpl) => (
-            <div
-              key={tmpl.id}
-              className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F3EFEC]"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-[#2E2D24]">{tmpl.name}</h3>
-                  <span className="text-xs text-[#6A6754] font-semibold">· {tmpl.focusTag}</span>
-                </div>
-                <p className="text-xs text-[#6A6754]">{tmpl.tagline}</p>
-                <div className="flex items-center gap-2 text-xs text-[#4A483A] pt-0.5 font-mono tabular-nums">
-                  <span>~{tmpl.avgDailyCalories} kcal/day</span>
-                  <span aria-hidden="true">·</span>
-                  <span>~{tmpl.avgDailyProtein}g protein</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-semibold text-[#14532D]">
-                    ~
-                    {formatCurrency(
-                      convertBaseUsdToLocal(tmpl.estimatedWeeklyCost, pricing),
-                      pricing.currencyCode,
-                      { compact: true }
-                    )}
-                    /wk
-                  </span>
-                </div>
+          <div className="px-6 py-4 bg-[#F7ECE6]/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#9E5236]">
+                  Built for Your Daily Estimate
+                </span>
+                <span className="text-xs text-[#6A6754] font-semibold">
+                  · {targets.calories.toLocaleString()} kcal · {targets.protein}g P
+                </span>
               </div>
-
-              <BubbleButton
-                variant="primary"
-                size="md"
-                onClick={() => {
-                  onApplyTemplate(tmpl, applyScope);
-                  onClose();
-                }}
-              >
-                Apply Template
-              </BubbleButton>
+              <h3 className="text-sm font-semibold text-[#2E2D24]">
+                {targetMatchedTemplate.name}
+              </h3>
+              <p className="text-xs text-[#6A6754]">{targetMatchedTemplate.tagline}</p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#4A483A] pt-0.5 font-mono tabular-nums">
+                <span>~{targetMatchedTemplate.avgDailyCalories} kcal/day</span>
+                <span aria-hidden="true">·</span>
+                <span>~{targetMatchedTemplate.avgDailyProtein}g protein</span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[#14532D]">
+                  ~
+                  {formatCurrency(
+                    convertBaseUsdToLocal(targetMatchedTemplate.estimatedWeeklyCost, pricing),
+                    pricing.currencyCode,
+                    { compact: true }
+                  )}
+                  /wk
+                </span>
+              </div>
             </div>
-          ))}
+
+            <BubbleButton
+              variant="terracotta"
+              size="md"
+              onClick={() => {
+                onApplyTemplate(targetMatchedTemplate, applyScope);
+                onClose();
+              }}
+              className="shrink-0"
+            >
+              Apply Custom Plan
+            </BubbleButton>
+          </div>
+
+          {rankedTemplates.map((tmpl) => {
+            const { matchPercent, calDelta } = getTemplateMatchScore(tmpl, targets);
+            const deltaLabel =
+              Math.abs(calDelta) <= 80
+                ? 'On calorie target'
+                : calDelta > 0
+                ? `+${calDelta} kcal vs goal`
+                : `${calDelta} kcal vs goal`;
+
+            return (
+              <div
+                key={tmpl.id}
+                className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F3EFEC]"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-semibold text-[#2E2D24]">{tmpl.name}</h3>
+                    <span className="text-xs text-[#6A6754] font-semibold">· {tmpl.focusTag}</span>
+                    {matchPercent >= 85 && (
+                      <span className="text-xs font-semibold text-[#9E5236]">
+                        · {matchPercent}% goal match
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#6A6754]">{tmpl.tagline}</p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#4A483A] pt-0.5 font-mono tabular-nums">
+                    <span>~{tmpl.avgDailyCalories} kcal/day</span>
+                    <span aria-hidden="true">·</span>
+                    <span>~{tmpl.avgDailyProtein}g protein</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-[#14532D]">
+                      ~
+                      {formatCurrency(
+                        convertBaseUsdToLocal(tmpl.estimatedWeeklyCost, pricing),
+                        pricing.currencyCode,
+                        { compact: true }
+                      )}
+                      /wk
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-[#6A6754]">{deltaLabel}</span>
+                  </div>
+                </div>
+
+                <BubbleButton
+                  variant="primary"
+                  size="md"
+                  onClick={() => {
+                    onApplyTemplate(tmpl, applyScope);
+                    onClose();
+                  }}
+                  className="shrink-0"
+                >
+                  Apply Template
+                </BubbleButton>
+              </div>
+            );
+          })}
         </div>
 
         <div className="px-6 py-4 border-t border-[#D9D0CB] bg-[#F3EFEC] flex flex-wrap items-center justify-between gap-3">

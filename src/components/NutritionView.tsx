@@ -44,6 +44,7 @@ interface NutritionViewProps {
   pricing?: PricingConfig;
   householdMultiplier?: number;
   onUpdateTargets: (next: NutritionTargets) => void;
+  onApplyCalculatedPlan?: (next: NutritionTargets) => void;
   onOpenRecipeDetail?: (recipe: Recipe) => void;
   onNavigateToCalendar?: () => void;
 }
@@ -142,6 +143,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
   pricing = DEFAULT_PRICING_CONFIG,
   householdMultiplier = 1,
   onUpdateTargets,
+  onApplyCalculatedPlan,
   onOpenRecipeDetail,
   onNavigateToCalendar,
 }) => {
@@ -1124,7 +1126,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                         key={g.id}
                         type="button"
                         onClick={() => setGoalId(g.id)}
-                        className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                        className={`px-3 py-2 rounded-full text-xs font-medium border transition-colors ${
                           goalId === g.id
                             ? 'bg-[#2E2D24] text-[#FAF8F6] border-[#2E2D24]'
                             : 'bg-[#FAF8F6] text-[#4A483A] border-[#D9D0CB] hover:bg-[#F3EFEC]'
@@ -1173,23 +1175,43 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   </div>
                 </div>
 
-                <BubbleButton
-                  variant="primary"
-                  size="md"
-                  className="w-full justify-center"
-                  onClick={() => {
-                    onUpdateTargets({
-                      ...targets,
-                      calories: tdeeEstimate.targetCalories,
-                      protein: tdeeEstimate.protein,
-                      carbs: tdeeEstimate.carbs,
-                      fat: tdeeEstimate.fat,
-                    });
-                    setStudioMode('macros');
-                  }}
-                >
-                  Apply Calculated Targets
-                </BubbleButton>
+                <div className="space-y-2">
+                  <BubbleButton
+                    variant="primary"
+                    size="md"
+                    className="w-full justify-center"
+                    onClick={() => {
+                      onUpdateTargets({
+                        ...targets,
+                        calories: tdeeEstimate.targetCalories,
+                        protein: tdeeEstimate.protein,
+                        carbs: tdeeEstimate.carbs,
+                        fat: tdeeEstimate.fat,
+                      });
+                      setStudioMode('macros');
+                    }}
+                  >
+                    Apply Calculated Targets
+                  </BubbleButton>
+                  {onApplyCalculatedPlan && (
+                    <BubbleButton
+                      variant="terracotta"
+                      size="md"
+                      className="w-full justify-center"
+                      onClick={() => {
+                        onApplyCalculatedPlan({
+                          ...targets,
+                          calories: tdeeEstimate.targetCalories,
+                          protein: tdeeEstimate.protein,
+                          carbs: tdeeEstimate.carbs,
+                          fat: tdeeEstimate.fat,
+                        });
+                      }}
+                    >
+                      Apply Targets & Build Week Plan
+                    </BubbleButton>
+                  )}
+                </div>
               </div>
             </div>
           )}

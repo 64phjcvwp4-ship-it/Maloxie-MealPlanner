@@ -207,15 +207,27 @@ export class PushNotificationService {
   private initVapid(): void {
     const envPub = process.env.VAPID_PUBLIC_KEY?.trim();
     const envPriv = process.env.VAPID_PRIVATE_KEY?.trim();
-    const envSubj = process.env.VAPID_SUBJECT?.trim();
-    if (envSubj && (envSubj.startsWith('mailto:') || envSubj.startsWith('https://'))) {
-      this.vapidSubject = envSubj;
+    const rawSubj = process.env.VAPID_SUBJECT?.trim();
+    if (rawSubj) {
+      if (rawSubj.startsWith('mailto:') || rawSubj.startsWith('https://')) {
+        this.vapidSubject = rawSubj;
+      } else if (rawSubj.includes('@') && !rawSubj.includes(':')) {
+        this.vapidSubject = `mailto:${rawSubj}`;
+      }
     }
 
     if (envPub && envPriv) {
-      this.vapidPublicKey = envPub;
-      this.vapidPrivateKey = envPriv;
-    } else if (this.store.vapidKeys?.publicKey && this.store.vapidKeys?.privateKey) {
+      try {
+        webpush.setVapidDetails(this.vapidSubject, envPub, envPriv);
+        this.vapidPublicKey = envPub;
+        this.vapidPrivateKey = envPriv;
+        return;
+      } catch (err) {
+        console.error('Invalid VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY in environment, falling back:', err);
+      }
+    }
+
+    if (this.store.vapidKeys?.publicKey && this.store.vapidKeys?.privateKey) {
       this.vapidPublicKey = this.store.vapidKeys.publicKey;
       this.vapidPrivateKey = this.store.vapidKeys.privateKey;
     } else {

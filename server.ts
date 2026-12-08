@@ -9,6 +9,12 @@ import { PushNotificationService } from './server/pushService.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+try {
+  process.loadEnvFile?.();
+} catch {
+  // Optional .env file not present; runtime environment variables will be used.
+}
+
 type MealSlotType = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 type DifficultyLevel = 'Easy' | 'Medium' | 'Chef';
 type DietaryTag =

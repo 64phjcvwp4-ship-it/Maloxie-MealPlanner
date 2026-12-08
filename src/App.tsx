@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
+  ChevronDown,
   Plus,
+  ShieldCheck,
   Sparkles,
   Check,
   CalendarDays,
@@ -28,7 +31,11 @@ import {
   Recipe,
 } from './types/mealPlanner';
 import { INITIAL_RECIPES } from './data/recipes';
-import { instantiateTemplateForWeek, MEAL_TEMPLATES } from './data/templates';
+import {
+  buildTargetMatchedTemplate,
+  instantiateTemplateForWeek,
+  MEAL_TEMPLATES,
+} from './data/templates';
 import {
   formatWeekRangeLabel,
   getMondayOfCurrentWeek,
@@ -85,6 +92,7 @@ import {
   auth,
   signInWithGoogle,
   signOutUser,
+  switchGoogleAccount,
 } from './firebase';
 import {
   fetchCloudPlannerState,
@@ -96,8 +104,64 @@ import {
 
 const STORAGE_KEY = 'mise-meal-planner-v2';
 const LEGACY_STORAGE_KEY = 'mise-meal-planner-v1';
+const REMEMBERED_AUTH_KEY = 'maloxie-remembered-auth-v1';
 const MALOXIE_LOGO = '/assets/aistudio/IMG_4277_e1118095.jpeg';
 const MOLTEN_COLORS = ['#D9D0CB', '#908B6F', '#6A6754', '#B86B4B'];
+
+interface RememberedAccountHint {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+}
+
+function readRememberedAccount(): RememberedAccountHint | null {
+  try {
+    const raw = localStorage.getItem(REMEMBERED_AUTH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<RememberedAccountHint>;
+    if (parsed && typeof parsed.uid === 'string' && parsed.uid.length > 0) {
+      return {
+        uid: parsed.uid,
+        email: typeof parsed.email === 'string' ? parsed.email : null,
+        displayName: typeof parsed.displayName === 'string' ? parsed.displayName : null,
+      };
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return null;
+}
+
+function createDefaultPersistedState(): PersistedState {
+  return {
+    planningHorizonWeeks: 2,
+    daysMap: {},
+    customRecipes: [],
+    customTemplates: [],
+    favoriteIds: [
+      'miso-salmon-bowl',
+      'herb-lemon-chicken-skillet',
+      'berry-almond-overnight-oats',
+      'coconut-lentil-dal',
+    ],
+    targets: {
+      calories: 2000,
+      protein: 150,
+      carbs: 200,
+      fat: 65,
+      weeklyBudget: 120,
+    },
+    householdMultiplier: 1,
+    checkedKeys: [],
+    alreadyHaveKeys: [],
+    clearedKeys: [],
+    manualItems: [],
+    completedPrepTaskIds: [],
+    currencyCode: DEFAULT_PRICING_CONFIG.currencyCode,
+    regionalPriceFactor: DEFAULT_PRICING_CONFIG.regionalPriceFactor,
+    priceOverrides: {},
+  };
+}
 
 const WORKSPACE_TABS: Array<{
   id: ActiveTab;
@@ -188,34 +252,7 @@ export default function App() {
       // Fallback to empty calendar state
     }
 
-    return {
-      planningHorizonWeeks: 2,
-      daysMap: {},
-      customRecipes: [],
-      customTemplates: [],
-      favoriteIds: [
-        'miso-salmon-bowl',
-        'herb-lemon-chicken-skillet',
-        'berry-almond-overnight-oats',
-        'coconut-lentil-dal',
-      ],
-      targets: {
-        calories: 2000,
-        protein: 150,
-        carbs: 200,
-        fat: 65,
-        weeklyBudget: 120,
-      },
-      householdMultiplier: 1,
-      checkedKeys: [],
-      alreadyHaveKeys: [],
-      clearedKeys: [],
-      manualItems: [],
-      completedPrepTaskIds: [],
-      currencyCode: DEFAULT_PRICING_CONFIG.currencyCode,
-      regionalPriceFactor: DEFAULT_PRICING_CONFIG.regionalPriceFactor,
-      priceOverrides: {},
-    };
+    return createDefaultPersistedState();
   };
 
   const [initial] = useState<PersistedState>(loadInitialState);
@@ -315,12 +352,18 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
+  const [rememberedAccount, setRememberedAccount] = useState<RememberedAccountHint | null>(
+    readRememberedAccount
+  );
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [signInNeedsNewTab, setSignInNeedsNewTab] = useState(false);
   const [signInIssueMessage, setSignInIssueMessage] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const cloudDocExistsRef = useRef(false);
   const cloudInitialSyncDoneRef = useRef(false);
   const suppressNextCloudPushRef = useRef(false);
+  const previousAuthUidRef = useRef<string | null>(null);
   const signInAttemptRef = useRef(0);
   const signInCancelCountRef = useRef(0);
   const signInWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -766,6 +809,24 @@ export default function App() {
   const activeRunningTimer = timers.find((t) => t.running);
 
   useEffect(() => {
+    if (!accountMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!accountMenuRef.current?.contains(event.target as Node)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [accountMenuOpen]);
+
+  useEffect(() => {
     let unsubscribeSnapshot: (() => void) | undefined;
     let cancelled = false;
 
@@ -775,14 +836,38 @@ export default function App() {
         unsubscribeSnapshot = undefined;
       }
 
+      const prevUid = previousAuthUidRef.current;
       setUser(nextUser);
       setAuthReady(true);
 
       if (!nextUser) {
+        previousAuthUidRef.current = null;
         cloudDocExistsRef.current = false;
         cloudInitialSyncDoneRef.current = false;
         setSyncStatus('idle');
+        setAccountMenuOpen(false);
+        setRememberedAccount(null);
+        try {
+          localStorage.removeItem(REMEMBERED_AUTH_KEY);
+        } catch {
+          // Ignore storage error
+        }
         return;
+      }
+
+      const switchedAccount = Boolean(prevUid && prevUid !== nextUser.uid);
+      previousAuthUidRef.current = nextUser.uid;
+
+      const hint: RememberedAccountHint = {
+        uid: nextUser.uid,
+        email: nextUser.email,
+        displayName: nextUser.displayName,
+      };
+      setRememberedAccount(hint);
+      try {
+        localStorage.setItem(REMEMBERED_AUTH_KEY, JSON.stringify(hint));
+      } catch {
+        // Ignore storage error
       }
 
       if (signInWatchdogRef.current) {
@@ -820,7 +905,14 @@ export default function App() {
           suppressNextCloudPushRef.current = true;
           applyPersistedState(remoteState);
         } else {
-          await saveCloudPlannerState(nextUser.uid, latestPayloadRef.current, false);
+          const initialPayload = switchedAccount
+            ? createDefaultPersistedState()
+            : latestPayloadRef.current;
+          if (switchedAccount) {
+            suppressNextCloudPushRef.current = true;
+            applyPersistedState(initialPayload);
+          }
+          await saveCloudPlannerState(nextUser.uid, initialPayload, false);
           if (cancelled) return;
           cloudDocExistsRef.current = true;
         }
@@ -877,14 +969,14 @@ export default function App() {
       if (signInAttemptRef.current !== attemptId) return;
       setSignInNeedsNewTab(true);
       setSignInIssueMessage(
-        'Sign-in is taking too long or looping here. Open Maloxie in a new tab to sign in directly.'
+        'Still waiting on Google sign-in? If the popup is stuck or blocked, open Maloxie in a new tab to sign in directly.'
       );
-    }, 7000);
+    }, 30000);
 
     signInReleaseRef.current = setTimeout(() => {
       if (signInAttemptRef.current !== attemptId) return;
       setAuthBusy(false);
-    }, 11000);
+    }, 45000);
 
     try {
       const cred = await signInWithGoogle();
@@ -916,12 +1008,95 @@ export default function App() {
           );
         }
         showToast('Sign-in cancelled');
+      } else if (code === 'auth/unauthorized-domain') {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setSignInNeedsNewTab(true);
+        setSignInIssueMessage(
+          `Firebase rejected sign-in because "${host}" is not in Authorized domains for the active Firebase project.`
+        );
+        showToast(`Domain not authorized in Firebase (${host})`);
+      } else if (code === 'auth/operation-not-allowed') {
+        setSignInNeedsNewTab(true);
+        setSignInIssueMessage(
+          'Google Sign-In is not enabled in Firebase Console (Authentication → Sign-in method).'
+        );
+        showToast('Google Sign-In is not enabled in Firebase');
       } else {
         setSignInNeedsNewTab(true);
         setSignInIssueMessage(
-          'Google sign-in could not complete here. Open Maloxie in a new tab to sign in.'
+          code
+            ? `Google sign-in failed (${code}). Open Maloxie in a new tab or verify your Firebase Auth configuration.`
+            : 'Google sign-in could not complete here. Open Maloxie in a new tab to sign in.'
         );
-        showToast('Could not complete Google sign-in');
+        showToast(code ? `Sign-in failed (${code})` : 'Could not complete Google sign-in');
+      }
+    } finally {
+      if (signInAttemptRef.current === attemptId) {
+        clearSignInTimers();
+        setAuthBusy(false);
+      }
+    }
+  };
+
+  const handleSwitchAccount = async () => {
+    if (authBusy) return;
+    const previousUid = user?.uid || null;
+    clearSignInTimers();
+    const attemptId = ++signInAttemptRef.current;
+    setAuthBusy(true);
+    setAccountMenuOpen(false);
+
+    signInWatchdogRef.current = setTimeout(() => {
+      if (signInAttemptRef.current !== attemptId) return;
+      setSignInNeedsNewTab(true);
+      setSignInIssueMessage(
+        'Account switcher is waiting for Google. If the popup is stuck or blocked, open Maloxie in a new tab to switch accounts.'
+      );
+    }, 30000);
+
+    signInReleaseRef.current = setTimeout(() => {
+      if (signInAttemptRef.current !== attemptId) return;
+      setAuthBusy(false);
+    }, 45000);
+
+    try {
+      const cred = await switchGoogleAccount();
+      if (signInAttemptRef.current !== attemptId) return;
+      clearSignInTimers();
+      setSignInNeedsNewTab(false);
+      setSignInIssueMessage(null);
+      const firstName = cred.user.displayName?.split(' ')[0] || cred.user.email || 'account';
+      if (previousUid && cred.user.uid === previousUid) {
+        showToast(`Still signed in as ${firstName}`);
+      } else {
+        showToast(`Switched to ${firstName}'s account`);
+      }
+    } catch (error) {
+      if (signInAttemptRef.current !== attemptId) return;
+      clearSignInTimers();
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/popup-blocked') {
+        setSignInNeedsNewTab(true);
+        setSignInIssueMessage(
+          'Your browser blocked the account picker popup. Open Maloxie in a new tab to switch accounts.'
+        );
+        showToast('Popup blocked — open in a new tab to switch');
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        showToast('Account switch cancelled — kept current session');
+      } else if (code === 'auth/unauthorized-domain') {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setSignInNeedsNewTab(true);
+        setSignInIssueMessage(
+          `Firebase rejected sign-in because "${host}" is not in Authorized domains for the active Firebase project.`
+        );
+        showToast(`Domain not authorized in Firebase (${host})`);
+      } else {
+        showToast(code ? `Could not switch account (${code})` : 'Could not switch account');
       }
     } finally {
       if (signInAttemptRef.current === attemptId) {
@@ -934,9 +1109,18 @@ export default function App() {
   const handleSignOut = async () => {
     if (authBusy) return;
     setAuthBusy(true);
+    setAccountMenuOpen(false);
     try {
       await signOutUser();
-      showToast('Signed out of cloud sync');
+      setRememberedAccount(null);
+      try {
+        localStorage.removeItem(REMEMBERED_AUTH_KEY);
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage error
+      }
+      applyPersistedState(createDefaultPersistedState());
+      showToast('Signed out — local cache cleared');
     } catch {
       showToast('Could not sign out');
     } finally {
@@ -1202,7 +1386,13 @@ export default function App() {
             ...day.slots,
             [slot]: day.slots[slot].map((e) =>
               e.instanceId === instanceId
-                ? { ...e, servings: Math.max(1, Math.min(12, e.servings + delta)) }
+                ? {
+                    ...e,
+                    servings: Math.max(
+                      0.5,
+                      Math.min(12, Math.round((e.servings + delta) * 4) / 4)
+                    ),
+                  }
                 : e
             ),
           },
@@ -1249,6 +1439,16 @@ export default function App() {
       return next;
     });
     showToast(`Applied "${template.name}" template`);
+  };
+
+  const handleApplyCalculatedPlan = (nextTargets: NutritionTargets) => {
+    setTargets(nextTargets);
+    const generated = buildTargetMatchedTemplate(nextTargets, recipes);
+    setDaysMap((prev) => instantiateTemplateForWeek(generated, activeWeekDates, prev));
+    setActiveTab('calendar');
+    showToast(
+      `Applied ${nextTargets.calories.toLocaleString()} kcal target & built matching week plan`
+    );
   };
 
   const handleSaveCurrentAsTemplate = (name: string) => {
@@ -1597,6 +1797,31 @@ export default function App() {
         bottomShadeColor="#D9D0CB"
       >
       {!hasEnteredWorkspace ? (
+        !authReady && rememberedAccount ? (
+          <div
+            data-theme="dark"
+            className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-[#FAF8F6]"
+          >
+            <div className="rounded-3xl bg-[#2E2D24]/88 backdrop-blur-md border border-[#D9D0CB]/25 px-7 py-6 max-w-sm w-full text-center space-y-3 shadow-2xl">
+              <div className="mx-auto w-fit flex items-center gap-2.5 font-display text-lg font-bold tracking-[0.06em] uppercase text-[#FAF8F6]">
+                <MaloxieMark className="h-8 w-auto" />
+                <span>Maloxie</span>
+              </div>
+              <div className="flex items-center justify-center gap-2 text-sm font-medium text-[#E4A88E]">
+                <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                <span>
+                  Welcome back
+                  {rememberedAccount.displayName
+                    ? `, ${rememberedAccount.displayName.split(' ')[0]}`
+                    : ''}
+                </span>
+              </div>
+              <p className="text-xs text-[#D9D0CB]/80 truncate">
+                Restoring {rememberedAccount.email || 'your signed-in account'}...
+              </p>
+            </div>
+          </div>
+        ) : (
         <div className="relative z-10 flex-1 flex flex-col">
           <IntroAuthGate
             logoSrc={MALOXIE_LOGO}
@@ -1614,6 +1839,7 @@ export default function App() {
             }}
           />
         </div>
+        )
       ) : (
       <div className="relative z-10 flex flex-col flex-1 min-w-0 overflow-x-clip">
       {/* Top Navigation Bar */}
@@ -1647,36 +1873,39 @@ export default function App() {
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {user ? (
-            <div className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-full bg-[#2E2D24]/80 border border-[#D9D0CB]/25 text-xs text-[#FAF8F6]">
-              {user.photoURL ? (
-                <img
-                  src={user.photoURL}
-                  alt={user.displayName || 'Account avatar'}
-                  referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded-full object-cover border border-[#D9D0CB]/40"
-                />
-              ) : (
-                <span className="w-6 h-6 rounded-full bg-[#908B6F] text-[#FAF8F6] text-[11px] font-semibold flex items-center justify-center">
-                  {(user.displayName || user.email || 'M').slice(0, 1).toUpperCase()}
-                </span>
-              )}
-
-              <div className="hidden sm:flex flex-col leading-none pr-0.5">
-                <span className="font-medium text-[#FAF8F6] max-w-[100px] truncate">
-                  {user.displayName?.split(' ')[0] || 'Account'}
-                </span>
-                {syncStatus === 'error' ? (
-                  <button
-                    type="button"
-                    onClick={handleManualRetrySync}
-                    className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#E4A88E] hover:underline text-left"
-                  >
-                    <CloudOff className="w-2.5 h-2.5" />
-                    <span>Retry sync</span>
-                  </button>
+            <div ref={accountMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setAccountMenuOpen((open) => !open)}
+                aria-expanded={accountMenuOpen}
+                aria-haspopup="menu"
+                aria-label="Account and sync settings"
+                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#2E2D24]/85 hover:bg-[#2E2D24] border border-[#D9D0CB]/30 text-xs text-[#FAF8F6] transition-colors cursor-pointer"
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Account avatar'}
+                    referrerPolicy="no-referrer"
+                    className="w-6 h-6 rounded-full object-cover border border-[#D9D0CB]/40 shrink-0"
+                  />
                 ) : (
+                  <span className="w-6 h-6 rounded-full bg-[#908B6F] text-[#FAF8F6] text-[11px] font-semibold flex items-center justify-center shrink-0">
+                    {(user.displayName || user.email || 'M').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+
+                <div className="hidden sm:flex flex-col items-start leading-none">
+                  <span className="font-medium text-[#FAF8F6] max-w-[110px] truncate">
+                    {user.displayName?.split(' ')[0] || 'Account'}
+                  </span>
                   <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#D9D0CB]">
-                    {syncStatus === 'syncing' ? (
+                    {syncStatus === 'error' ? (
+                      <>
+                        <CloudOff className="w-2.5 h-2.5 text-[#E4A88E]" />
+                        <span className="text-[#E4A88E]">Sync issue</span>
+                      </>
+                    ) : syncStatus === 'syncing' ? (
                       <>
                         <RefreshCw className="w-2.5 h-2.5 animate-spin" />
                         <span>Syncing...</span>
@@ -1688,22 +1917,96 @@ export default function App() {
                       </>
                     )}
                   </span>
-                )}
-              </div>
+                </div>
 
-              <button
-                type="button"
-                onClick={async () => {
-                  await handleSignOut();
-                  setIsDemoMode(false);
-                }}
-                disabled={authBusy}
-                aria-label="Sign out"
-                title="Sign out"
-                className="p-1 rounded-full text-[#D9D0CB] hover:text-[#FAF8F6] hover:bg-[#FAF8F6]/10 transition-colors disabled:opacity-50"
-              >
-                <LogOut className="w-3.5 h-3.5" />
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#D9D0CB] transition-transform duration-200 ${
+                    accountMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
+
+              {accountMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Signed-in account menu"
+                  className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#2E2D24]/95 backdrop-blur-md border border-[#D9D0CB]/25 shadow-2xl p-2.5 space-y-2 z-50 text-[#FAF8F6]"
+                >
+                  <div className="rounded-xl bg-[#3B392D]/85 border border-[#D9D0CB]/15 px-3 py-2.5 space-y-1.5">
+                    <div className="flex items-center gap-2.5">
+                      {user.photoURL ? (
+                        <img
+                          src={user.photoURL}
+                          alt={user.displayName || 'Account avatar'}
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 rounded-full object-cover border border-[#D9D0CB]/40 shrink-0"
+                        />
+                      ) : (
+                        <span className="w-8 h-8 rounded-full bg-[#908B6F] text-[#FAF8F6] text-xs font-semibold flex items-center justify-center shrink-0">
+                          {(user.displayName || user.email || 'M').slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-[#FAF8F6] truncate">
+                          {user.displayName || 'Google Account'}
+                        </div>
+                        <div className="text-[11px] text-[#D9D0CB]/85 truncate">
+                          {user.email || 'Signed in'}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#D9D0CB]/15 text-[10px]">
+                      <span className="inline-flex items-center gap-1 text-[#908B6F] font-medium">
+                        <ShieldCheck className="w-3 h-3 shrink-0" />
+                        <span>Stays signed in</span>
+                      </span>
+                      {syncStatus === 'error' ? (
+                        <button
+                          type="button"
+                          onClick={handleManualRetrySync}
+                          className="inline-flex items-center gap-1 text-[#E4A88E] hover:underline font-medium"
+                        >
+                          <CloudOff className="w-3 h-3" />
+                          <span>Retry sync</span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[#D9D0CB]/80">
+                          <Cloud className="w-3 h-3 text-[#908B6F]" />
+                          <span>{syncStatus === 'syncing' ? 'Syncing...' : 'Cloud synced'}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleSwitchAccount}
+                      disabled={authBusy}
+                      className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-full bg-[#B86B4B] hover:bg-[#a65c3e] text-xs font-semibold text-[#FAF8F6] transition-colors disabled:opacity-55 cursor-pointer"
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                      <span>{authBusy ? 'Switching...' : 'Switch Google account'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={async () => {
+                        await handleSignOut();
+                        setIsDemoMode(false);
+                      }}
+                      disabled={authBusy}
+                      className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-full bg-[#3B392D] hover:bg-[#494637] border border-[#D9D0CB]/25 text-xs font-medium text-[#E5DFDA] hover:text-[#FAF8F6] transition-colors disabled:opacity-55 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5 shrink-0" />
+                      <span>Sign out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
@@ -1979,6 +2282,7 @@ export default function App() {
               pricing={pricing}
               householdMultiplier={householdMultiplier}
               onUpdateTargets={setTargets}
+              onApplyCalculatedPlan={handleApplyCalculatedPlan}
               onOpenRecipeDetail={(recipe) => setDetailRecipe(recipe)}
               onNavigateToCalendar={() => setActiveTab('calendar')}
             />
@@ -2069,6 +2373,8 @@ export default function App() {
       <ApplyTemplateModal
         open={templatesModalOpen}
         templates={allTemplates}
+        targets={targets}
+        recipes={recipes}
         activeWeekIndex={activeWeekIndex}
         planningHorizonWeeks={planningHorizonWeeks}
         pricing={pricing}

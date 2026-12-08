@@ -250,7 +250,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
           <p className="intro-stagger text-xs text-[#D9D0CB]/70 flex items-center gap-1.5 pt-0.5">
             <Sparkles className="w-3.5 h-3.5 text-[#E4A88E] shrink-0" />
             <span>
-              Google sign-in syncs privately to your account · Demo saves locally in your browser
+              Stays signed in on this device · Switch Google accounts anytime · Demo saves locally
             </span>
           </p>
         </div>
