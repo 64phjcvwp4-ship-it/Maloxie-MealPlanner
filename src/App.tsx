@@ -41,7 +41,7 @@ import {
   getMondayOfCurrentWeek,
   getWeekDates,
 } from './utils/dateUtils';
-import { computeDayMacros, generateGroceryList } from './utils/groceryUtils';
+import { computeDayMacros, generateGroceryList, generateSundayPrepTasks } from './utils/groceryUtils';
 import {
   DEFAULT_PRICING_CONFIG,
   convertLocalToBaseUsd,
@@ -74,6 +74,7 @@ import {
   formatTimerClock,
   getExistingPushSubscription,
   getNotificationPermission,
+  isPushBackendAvailable,
   isWebPushSupported,
   playTimerChime,
   REMINDER_FIRED_STORAGE_KEY,
@@ -88,6 +89,7 @@ import {
   type HabitReminder,
   type KitchenTimer,
 } from './utils/notifications';
+import { downloadRemindersIcs } from './utils/calendarExport';
 import {
   auth,
   signInWithGoogle,
@@ -345,6 +347,7 @@ export default function App() {
   const [notificationPermission, setNotificationPermission] = useState<
     NotificationPermission | 'unsupported'
   >(() => getNotificationPermission());
+  const [pushBackendAvailable, setPushBackendAvailable] = useState(false);
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
 
@@ -605,11 +608,17 @@ export default function App() {
     [timers]
   );
 
-  // Detect existing Web Push subscription on mount and sync schedule changes
+  // Detect push backend & existing Web Push subscription on mount and sync schedule changes
   useEffect(() => {
     let active = true;
-    void getExistingPushSubscription().then((sub) => {
-      if (active) setPushSubscribed(Boolean(sub));
+    void isPushBackendAvailable().then((available) => {
+      if (!active) return;
+      setPushBackendAvailable(available);
+      if (available) {
+        void getExistingPushSubscription().then((sub) => {
+          if (active) setPushSubscribed(Boolean(sub));
+        });
+      }
     });
     return () => {
       active = false;
@@ -617,15 +626,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!pushSubscribed) return;
+    if (!pushSubscribed || !pushBackendAvailable) return;
     void syncServerWebPushSchedule({
       reminders: habitReminders,
       timers,
     });
-  }, [pushSubscribed, habitReminders, timerPushSignature]);
+  }, [pushSubscribed, pushBackendAvailable, habitReminders, timerPushSignature]);
 
   const handleRequestNotifications = async () => {
-    if (isWebPushSupported()) {
+    if (pushBackendAvailable && isWebPushSupported()) {
       setPushBusy(true);
       try {
         const res = await subscribeToServerWebPush({
@@ -652,7 +661,7 @@ export default function App() {
     if (perm === 'granted') {
       showToast('Browser notifications enabled');
     } else if (perm === 'denied') {
-      showToast('Notifications blocked — in-app alerts remain active');
+      showToast('Notifications blocked — in-app alerts & Calendar (.ics) remain active');
     }
   };
 
@@ -669,7 +678,7 @@ export default function App() {
 
   const handleSendTestNotification = async () => {
     playTimerChime();
-    if (pushSubscribed) {
+    if (pushSubscribed && pushBackendAvailable) {
       const serverRes = await sendServerTestPush();
       if (serverRes.sent) {
         showToast('Server Web Push delivered');
@@ -690,7 +699,15 @@ export default function App() {
     showToast(
       sent
         ? 'Test notification sent'
-        : 'In-app chime played (enable background push for alerts when closed)'
+        : 'In-app chime played (use Add to Calendar for lock-screen alerts)'
+    );
+  };
+
+  const handleExportCalendar = () => {
+    const weekTasks = generateSundayPrepTasks(activeWeekDates, daysMap, recipesMap);
+    const count = downloadRemindersIcs(habitReminders, weekTasks);
+    showToast(
+      `Exported ${count} reminder${count > 1 ? 's' : ''} (.ics) — open to add to Apple or Google Calendar`
     );
   };
 
@@ -2310,12 +2327,14 @@ export default function App() {
               onAddTimerMinutes={handleAddTimerMinutes}
               habitReminders={habitReminders}
               notificationPermission={notificationPermission}
+              pushBackendAvailable={pushBackendAvailable}
               pushSupported={isWebPushSupported()}
               pushSubscribed={pushSubscribed}
               pushBusy={pushBusy}
               onRequestNotifications={handleRequestNotifications}
               onDisablePush={handleDisablePush}
               onSendTestNotification={handleSendTestNotification}
+              onExportCalendar={handleExportCalendar}
               onToggleReminder={handleToggleReminder}
               onUpdateReminderTime={handleUpdateReminderTime}
             />
@@ -2365,6 +2384,7 @@ export default function App() {
       <CustomRecipeModal
         open={customMealOpen}
         initialMode={customMealMode}
+        hasServerImport={pushBackendAvailable}
         pricing={pricing}
         onClose={() => setCustomMealOpen(false)}
         onSaveRecipe={handleSaveCustomRecipe}

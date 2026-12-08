@@ -134,6 +134,19 @@ async function getReadyRegistration(timeoutMs = 1800): Promise<ServiceWorkerRegi
   }
 }
 
+export async function isPushBackendAvailable(): Promise<boolean> {
+  if (typeof window === 'undefined') return false;
+  try {
+    const res = await fetch('/api/push/vapid-public-key', { cache: 'no-store' });
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!res.ok || !ct.includes('application/json')) return false;
+    const data = (await res.json()) as { publicKey?: string };
+    return Boolean(data?.publicKey);
+  } catch {
+    return false;
+  }
+}
+
 export async function getExistingPushSubscription(): Promise<PushSubscription | null> {
   if (!isWebPushSupported()) return null;
   const registration = await getReadyRegistration();
@@ -174,8 +187,9 @@ export async function subscribeToServerWebPush(options: {
 
   try {
     const keyRes = await fetch('/api/push/vapid-public-key');
-    if (!keyRes.ok) {
-      return { ok: false, error: 'Could not retrieve server push key.' };
+    const keyCt = (keyRes.headers.get('content-type') || '').toLowerCase();
+    if (!keyRes.ok || !keyCt.includes('application/json')) {
+      return { ok: false, error: 'Background push server is not active on static hosting.' };
     }
     const { publicKey } = (await keyRes.json()) as { publicKey?: string };
     if (!publicKey) {

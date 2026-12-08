@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Bell,
   BellRing,
+  CalendarPlus,
   Check,
   ChefHat,
   Layers,
@@ -61,12 +62,14 @@ interface PrepGuideViewProps {
   onAddTimerMinutes: (id: string, deltaMinutes: number) => void;
   habitReminders: HabitReminder[];
   notificationPermission: NotificationPermission | 'unsupported';
+  pushBackendAvailable?: boolean;
   pushSupported: boolean;
   pushSubscribed: boolean;
   pushBusy: boolean;
   onRequestNotifications: () => void;
   onDisablePush: () => void;
   onSendTestNotification: () => void;
+  onExportCalendar?: () => void;
   onToggleReminder: (id: string) => void;
   onUpdateReminderTime: (id: string, time: string) => void;
 }
@@ -92,12 +95,14 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
   onAddTimerMinutes,
   habitReminders,
   notificationPermission,
+  pushBackendAvailable = false,
   pushSupported,
   pushSubscribed,
   pushBusy,
   onRequestNotifications,
   onDisablePush,
   onSendTestNotification,
+  onExportCalendar,
   onToggleReminder,
   onUpdateReminderTime,
 }) => {
@@ -234,7 +239,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                   key={mins}
                   type="button"
                   onClick={() => onStartTimer(`${mins}m Prep Timer`, mins)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] hover:border-[#6A6754] text-xs font-mono font-medium text-[#2E2D24] transition-colors"
+                  className="px-3 py-1.5 min-h-[34px] rounded-full bg-[#FAF8F6] border border-[#D9D0CB] hover:border-[#6A6754] text-xs font-mono font-medium text-[#2E2D24] transition-colors"
                 >
                   +{mins}m
                 </button>
@@ -363,24 +368,38 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
               <BellRing className="w-4 h-4 text-[#6A6754]" />
               <div>
                 <h2 className="text-sm font-semibold text-[#2E2D24]">
-                  Background Push &amp; Habit Reminders
+                  {pushBackendAvailable
+                    ? 'Background Push & Habit Reminders'
+                    : 'Browser Alerts & Calendar Reminders'}
                 </h2>
                 <p className="text-xs text-[#6A6754]">
-                  {pushSubscribed
+                  {pushBackendAvailable && pushSubscribed
                     ? 'Background push synced — alerts fire even when the browser is closed'
                     : notificationPermission === 'denied'
-                    ? 'Blocked in browser settings — in-app sound & toasts remain active'
+                    ? 'Browser alerts blocked — in-app chimes & Calendar (.ics) export remain active'
+                    : notificationPermission === 'granted'
+                    ? 'Browser alerts active while open · Export (.ics) for phone lock-screen alerts'
                     : notificationPermission === 'unsupported'
-                    ? 'Browser notifications unavailable — in-app chimes active'
-                    : pushSupported
-                    ? 'Enable background Web Push so timers & habit alerts fire even when closed'
-                    : 'Enable browser alerts for meal check-ins and Sunday batch prep'}
+                    ? 'Export (.ics) to Apple or Google Calendar for background alerts'
+                    : pushBackendAvailable && pushSupported
+                    ? 'Enable background Web Push or export reminders to your phone calendar'
+                    : 'Enable open-tab alerts or export recurring reminders to Apple / Google Calendar'}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {pushSubscribed ? (
+              {onExportCalendar && (
+                <BubbleButton
+                  variant={pushBackendAvailable ? 'sage' : 'terracotta'}
+                  size="xs"
+                  onClick={onExportCalendar}
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  <span>Add to Calendar (.ics)</span>
+                </BubbleButton>
+              )}
+              {pushBackendAvailable && pushSubscribed ? (
                 <BubbleButton
                   variant="default"
                   size="xs"
@@ -390,15 +409,22 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                   <span>{pushBusy ? '...' : 'Pause Push'}</span>
                 </BubbleButton>
               ) : (
-                notificationPermission !== 'unsupported' && (
+                notificationPermission !== 'unsupported' &&
+                notificationPermission !== 'granted' && (
                   <BubbleButton
-                    variant="terracotta"
+                    variant={pushBackendAvailable ? 'terracotta' : 'sage'}
                     size="xs"
                     onClick={onRequestNotifications}
                     disabled={pushBusy}
                   >
                     <Bell className="w-3.5 h-3.5" />
-                    <span>{pushBusy ? 'Enabling...' : 'Enable Push'}</span>
+                    <span>
+                      {pushBusy
+                        ? 'Enabling...'
+                        : pushBackendAvailable
+                        ? 'Enable Push'
+                        : 'Enable Alerts'}
+                    </span>
                   </BubbleButton>
                 )
               )}
@@ -407,7 +433,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                 size="xs"
                 onClick={onSendTestNotification}
               >
-                <span>{pushSubscribed ? 'Test Push' : 'Test Alert'}</span>
+                <span>{pushBackendAvailable && pushSubscribed ? 'Test Push' : 'Test Alert'}</span>
               </BubbleButton>
             </div>
           </div>
@@ -454,7 +480,9 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
             ))}
           </div>
           <div className="px-5 py-2.5 bg-[#F3EFEC]/50 border-t border-[#D9D0CB]/80 text-[11px] text-[#6A6754]">
-            On iPhone or iPad, add Maloxie to your Home Screen first so background Web Push stays active when the app is closed.
+            {pushBackendAvailable
+              ? 'On iPhone or iPad, add Maloxie to your Home Screen first so background Web Push stays active when the app is closed.'
+              : 'Tap "Add to Calendar (.ics)" to save your turned-on reminders and Sunday prep into Apple or Google Calendar for free lock-screen alerts.'}
           </div>
         </div>
       </section>

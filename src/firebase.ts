@@ -8,7 +8,7 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
@@ -82,17 +82,6 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-    // Skip logging for other errors, as this is simply a connection test.
-  }
-}
-
 export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
 }
@@ -106,5 +95,3 @@ export async function switchGoogleAccount() {
 export async function signOutUser() {
   return signOut(auth);
 }
-
-void testConnection();
