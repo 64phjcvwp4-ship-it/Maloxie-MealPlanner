@@ -119,7 +119,7 @@ export function getCroppedMaloxieMaskSrc(src: string = MALOXIE_LOGO_SRC): Promis
       try {
         const natW = img.naturalWidth || img.width;
         const natH = img.naturalHeight || img.height;
-        const scale = Math.min(1, 512 / Math.max(natW, natH, 1));
+        const scale = Math.min(1, 1024 / Math.max(natW, natH, 1));
         const w = Math.max(1, Math.round(natW * scale));
         const h = Math.max(1, Math.round(natH * scale));
         const canvas = document.createElement('canvas');

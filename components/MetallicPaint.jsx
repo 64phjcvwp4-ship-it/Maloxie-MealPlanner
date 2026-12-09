@@ -3,8 +3,8 @@
 import { useEffect, useRef } from 'react';
 import './MetallicPaint.css';
 
-const WORKING_SIZE = 224;
-const MAX_SIDE = 640;
+const WORKING_SIZE = 256;
+const MAX_SIDE = 1024;
 const MAX_PIXELS = 1280 * 960;
 const STRIP_PIXELS = 1 << 17;
 const RELAX_BUDGET = 1 << 20;
@@ -282,7 +282,7 @@ const drawImageSource = async src => {
   let width = image.naturalWidth || image.width || MAX_SIDE;
   let height = image.naturalHeight || image.height || MAX_SIDE;
   const longest = Math.max(width, height);
-  const fit = vector ? MAX_SIDE / longest : clamp(512 / longest, 0.25, MAX_SIDE / longest);
+  const fit = vector ? MAX_SIDE / longest : clamp(1024 / longest, 0.25, MAX_SIDE / longest);
   width = Math.max(1, Math.round(width * fit));
   height = Math.max(1, Math.round(height * fit));
   const canvas = document.createElement('canvas');

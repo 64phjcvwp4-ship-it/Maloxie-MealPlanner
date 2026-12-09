@@ -357,7 +357,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
               lightMode={false}
               intro
               paused={authBusy}
-              dpr={1.25}
+              dpr={2}
               style={{ width: '100%', height: '100%' }}
             />
           </button>
