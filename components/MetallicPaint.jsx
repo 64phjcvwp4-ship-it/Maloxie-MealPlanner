@@ -3,11 +3,11 @@
 import { useEffect, useRef } from 'react';
 import './MetallicPaint.css';
 
-const WORKING_SIZE = 512;
-const MAX_SIDE = 2048;
-const MAX_PIXELS = 2560 * 1600 * 2;
-const STRIP_PIXELS = 1 << 18;
-const RELAX_BUDGET = 1 << 21;
+const WORKING_SIZE = 224;
+const MAX_SIDE = 640;
+const MAX_PIXELS = 1280 * 960;
+const STRIP_PIXELS = 1 << 17;
+const RELAX_BUDGET = 1 << 20;
 
 const VERTEX = `#version 300 es
 layout(location = 0) in vec2 a_position;
@@ -282,7 +282,7 @@ const drawImageSource = async src => {
   let width = image.naturalWidth || image.width || MAX_SIDE;
   let height = image.naturalHeight || image.height || MAX_SIDE;
   const longest = Math.max(width, height);
-  const fit = vector ? MAX_SIDE / longest : clamp(1024 / longest, 1, MAX_SIDE / longest);
+  const fit = vector ? MAX_SIDE / longest : clamp(512 / longest, 0.25, MAX_SIDE / longest);
   width = Math.max(1, Math.round(width * fit));
   height = Math.max(1, Math.round(height * fit));
   const canvas = document.createElement('canvas');
@@ -543,7 +543,6 @@ export default function MetallicPaint({
   style
 }) {
   const containerRef = useRef(null);
-  const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const settingsRef = useRef(null);
 
@@ -568,10 +567,16 @@ export default function MetallicPaint({
 
   useEffect(() => {
     const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return undefined;
+    if (!container) return undefined;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'metallic-paint-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    container.appendChild(canvas);
     const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-    if (!gl) return undefined;
+    if (!gl) {
+      canvas.remove();
+      return undefined;
+    }
     const parallel = gl.getExtension('KHR_parallel_shader_compile');
     const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
     const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
@@ -653,8 +658,10 @@ export default function MetallicPaint({
     const resize = () => {
       const s = settingsRef.current;
       const rect = container.getBoundingClientRect();
-      const base = s.dpr ?? Math.min(window.devicePixelRatio || 1, 2);
-      let ratio = Math.max(base, 2);
+      let ratio =
+        typeof s.dpr === 'number' && Number.isFinite(s.dpr)
+          ? clamp(s.dpr, 0.5, 2)
+          : Math.min(window.devicePixelRatio || 1, 1.5);
       const pixels = rect.width * rect.height * ratio * ratio;
       if (pixels > MAX_PIXELS) ratio *= Math.sqrt(MAX_PIXELS / pixels);
       const width = Math.max(1, Math.round(rect.width * ratio));
@@ -801,6 +808,8 @@ export default function MetallicPaint({
       gl.deleteBuffer(buffer);
       gl.deleteVertexArray(vao);
       gl.deleteProgram(program);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.remove();
     };
 
     const poll = now => {
@@ -944,11 +953,26 @@ export default function MetallicPaint({
 
   useEffect(() => {
     engineRef.current?.redraw();
-  });
+  }, [
+    color,
+    backgroundColor,
+    density,
+    softness,
+    dispersion,
+    distortion,
+    edgeBend,
+    angle,
+    speed,
+    scale,
+    rotation,
+    mouseTilt,
+    lightMode,
+    intro,
+    paused,
+    dpr
+  ]);
 
   return (
-    <div ref={containerRef} className={`metallic-paint ${className}`.trim()} style={style}>
-      <canvas ref={canvasRef} className="metallic-paint-canvas" />
-    </div>
+    <div ref={containerRef} className={`metallic-paint ${className}`.trim()} style={style} />
   );
 }

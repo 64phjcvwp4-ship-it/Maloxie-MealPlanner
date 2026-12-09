@@ -299,14 +299,8 @@ export function soapBubbleContext(): SoapBubbleContext | null {
 // the GPU, which a surface that animates whole (a menu opening) pays on
 // every frame. There each surface draws in its own canvas with a context of
 // its own instead, so nothing is copied.
-const ownContexts =
-  typeof navigator !== 'undefined' &&
-  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-// WebKit keeps 16 WebGL contexts on a page and fails past that, counting a
-// released context until it is collected. Keep own-context use conservative so
-// other WebGL canvases on the page never hit the browser context limit.
-const ownContextLimit = 4;
+const ownContexts = false;
+const ownContextLimit = 0;
 const ownContextsInUse = new Map<HTMLCanvasElement, SoapBubbleContext>();
 let ownContextsAlive = 0;
 const ownContextCollected =

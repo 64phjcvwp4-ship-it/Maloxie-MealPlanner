@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   ChevronDown,
+  Copy,
+  Mail,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -109,6 +111,8 @@ const LEGACY_STORAGE_KEY = 'mise-meal-planner-v1';
 const REMEMBERED_AUTH_KEY = 'maloxie-remembered-auth-v1';
 const MALOXIE_LOGO = '/assets/aistudio/IMG_4277_e1118095.jpeg';
 const MOLTEN_COLORS = ['#D9D0CB', '#908B6F', '#6A6754', '#B86B4B'];
+const SUPPORT_EMAIL = 'maloxieforge@gmail.com';
+const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Maloxie Meal Planner Support')}`;
 
 interface RememberedAccountHint {
   uid: string;
@@ -846,8 +850,10 @@ export default function App() {
   useEffect(() => {
     let unsubscribeSnapshot: (() => void) | undefined;
     let cancelled = false;
+    let authSeq = 0;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (nextUser) => {
+      const seq = ++authSeq;
       if (unsubscribeSnapshot) {
         unsubscribeSnapshot();
         unsubscribeSnapshot = undefined;
@@ -912,10 +918,10 @@ export default function App() {
 
       try {
         await upsertUserProfile(nextUser);
-        if (cancelled) return;
+        if (cancelled || seq !== authSeq) return;
 
         const remoteState = await fetchCloudPlannerState(nextUser.uid);
-        if (cancelled) return;
+        if (cancelled || seq !== authSeq) return;
 
         if (remoteState) {
           cloudDocExistsRef.current = true;
@@ -930,26 +936,32 @@ export default function App() {
             applyPersistedState(initialPayload);
           }
           await saveCloudPlannerState(nextUser.uid, initialPayload, false);
-          if (cancelled) return;
+          if (cancelled || seq !== authSeq) return;
           cloudDocExistsRef.current = true;
         }
 
         cloudInitialSyncDoneRef.current = true;
         setSyncStatus('synced');
 
-        unsubscribeSnapshot = subscribeToCloudPlannerState(
+        const nextSnapshotUnsub = subscribeToCloudPlannerState(
           nextUser.uid,
           (incomingState) => {
+            if (cancelled || seq !== authSeq) return;
             suppressNextCloudPushRef.current = true;
             applyPersistedState(incomingState);
             setSyncStatus('synced');
           },
           () => {
-            setSyncStatus('error');
+            if (!cancelled && seq === authSeq) setSyncStatus('error');
           }
         );
+        if (cancelled || seq !== authSeq) {
+          nextSnapshotUnsub();
+        } else {
+          unsubscribeSnapshot = nextSnapshotUnsub;
+        }
       } catch {
-        if (!cancelled) {
+        if (!cancelled && seq === authSeq) {
           setSyncStatus('error');
           showToast('Cloud sync failed. Changes saved locally.');
         }
@@ -958,6 +970,7 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      authSeq += 1;
       if (signInWatchdogRef.current) clearTimeout(signInWatchdogRef.current);
       if (signInReleaseRef.current) clearTimeout(signInReleaseRef.current);
       unsubscribeAuth();
@@ -976,6 +989,49 @@ export default function App() {
     }
   }, []);
 
+  const handleCancelSignIn = useCallback(() => {
+    signInAttemptRef.current += 1;
+    clearSignInTimers();
+    setAuthBusy(false);
+    setSignInNeedsNewTab(true);
+    setSignInIssueMessage(
+      'Sign-in cancelled. Tap Try again, open Maloxie in a new tab, or continue with Demo mode.'
+    );
+    showToast('Sign-in cancelled');
+  }, [clearSignInTimers]);
+
+  // Recover quickly when Safari/iPad closes or abandons an OAuth popup without rejecting the Promise
+  useEffect(() => {
+    if (!authBusy || user) return;
+    let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRecovery = () => {
+      if (document.hidden) return;
+      if (recoveryTimer) clearTimeout(recoveryTimer);
+      recoveryTimer = setTimeout(() => {
+        setAuthBusy((stillBusy) => {
+          if (!stillBusy) return false;
+          signInAttemptRef.current += 1;
+          clearSignInTimers();
+          setSignInNeedsNewTab(true);
+          setSignInIssueMessage(
+            'Sign-in did not finish after returning from the popup. Tap Try again or open Maloxie in a new tab.'
+          );
+          return false;
+        });
+      }, 2500);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) scheduleRecovery();
+    };
+    window.addEventListener('focus', scheduleRecovery);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (recoveryTimer) clearTimeout(recoveryTimer);
+      window.removeEventListener('focus', scheduleRecovery);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [authBusy, user, clearSignInTimers]);
+
   const handleGoogleSignIn = async () => {
     if (authBusy) return;
     clearSignInTimers();
@@ -986,14 +1042,14 @@ export default function App() {
       if (signInAttemptRef.current !== attemptId) return;
       setSignInNeedsNewTab(true);
       setSignInIssueMessage(
-        'Still waiting on Google sign-in? If the popup is stuck or blocked, open Maloxie in a new tab to sign in directly.'
+        'Still waiting on Google sign-in? If the popup is stuck or blocked, cancel below or open Maloxie in a new tab.'
       );
-    }, 30000);
+    }, 5500);
 
     signInReleaseRef.current = setTimeout(() => {
       if (signInAttemptRef.current !== attemptId) return;
       setAuthBusy(false);
-    }, 45000);
+    }, 15000);
 
     try {
       const cred = await signInWithGoogle();
@@ -1070,12 +1126,12 @@ export default function App() {
       setSignInIssueMessage(
         'Account switcher is waiting for Google. If the popup is stuck or blocked, open Maloxie in a new tab to switch accounts.'
       );
-    }, 30000);
+    }, 5500);
 
     signInReleaseRef.current = setTimeout(() => {
       if (signInAttemptRef.current !== attemptId) return;
       setAuthBusy(false);
-    }, 45000);
+    }, 15000);
 
     try {
       const cred = await switchGoogleAccount();
@@ -1763,7 +1819,9 @@ export default function App() {
           intro
           mouseStrength={0.5}
           paused={Boolean(
-            detailRecipe ||
+            authBusy ||
+              hasEnteredWorkspace ||
+              detailRecipe ||
               assignModalTarget ||
               customMealOpen ||
               templatesModalOpen ||
@@ -1850,6 +1908,7 @@ export default function App() {
             signInNeedsNewTab={signInNeedsNewTab}
             signInIssueMessage={signInIssueMessage}
             onGoogleSignIn={handleGoogleSignIn}
+            onCancelSignIn={handleCancelSignIn}
             onUseDemo={() => {
               setIsDemoMode(true);
               showToast('Demo Mode active — plans saved locally in browser');
@@ -2008,6 +2067,16 @@ export default function App() {
                       <span>{authBusy ? 'Switching...' : 'Switch Google account'}</span>
                     </button>
 
+                    <a
+                      role="menuitem"
+                      href={SUPPORT_MAILTO}
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="w-full flex items-center justify-center gap-2 px-3.5 py-2 rounded-full bg-[#3B392D] hover:bg-[#494637] border border-[#D9D0CB]/25 text-xs font-medium text-[#E4A88E] hover:text-[#FAF8F6] transition-colors"
+                    >
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Contact: {SUPPORT_EMAIL}</span>
+                    </a>
+
                     <button
                       type="button"
                       role="menuitem"
@@ -2044,6 +2113,16 @@ export default function App() {
                 <Cloud className="w-3.5 h-3.5" />
                 <span>{authBusy ? '...' : 'Sign In'}</span>
               </BubbleButton>
+              {authBusy && (
+                <button
+                  type="button"
+                  onClick={handleCancelSignIn}
+                  aria-label="Cancel Google Sign-In"
+                  className="px-2 py-1 rounded-full bg-[#2E2D24] border border-[#E4A88E]/45 text-[11px] font-medium text-[#FAF8F6] hover:bg-[#3B392D]"
+                >
+                  Cancel
+                </button>
+              )}
             </div>
           )}
 
@@ -2342,8 +2421,36 @@ export default function App() {
           )}
         </main>
 
-        <footer className="pt-2 pb-1 text-center text-[11px] text-[#E5DFDA]/70">
-          All components used are from React Bits and React Drops
+        <footer className="pt-3 pb-2 flex flex-col items-center gap-2.5 text-center">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-[#2E2D24]/88 border border-[#D9D0CB]/25 px-3.5 py-2 text-xs text-[#FAF8F6] shadow-sm">
+            <span className="text-[#D9D0CB]">Need help or spotted an issue?</span>
+            <a
+              href={SUPPORT_MAILTO}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B86B4B] hover:bg-[#a65c3e] text-[#FAF8F6] font-semibold transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5 shrink-0" />
+              <span>Contact {SUPPORT_EMAIL}</span>
+            </a>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard?.writeText(SUPPORT_EMAIL);
+                  showToast(`Copied ${SUPPORT_EMAIL}`);
+                } catch {
+                  showToast(`Email: ${SUPPORT_EMAIL}`);
+                }
+              }}
+              aria-label="Copy support email address"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3B392D] hover:bg-[#494637] border border-[#D9D0CB]/20 text-[11px] text-[#E5DFDA] transition-colors cursor-pointer"
+            >
+              <Copy className="w-3 h-3" />
+              <span>Copy email</span>
+            </button>
+          </div>
+          <p className="text-[11px] text-[#E5DFDA]/70">
+            All components used are from React Bits and React Drops
+          </p>
         </footer>
       </div>
 
@@ -2406,6 +2513,13 @@ export default function App() {
 
       <MaloxieAiDrawer
         visible
+        paused={Boolean(
+          authBusy ||
+            detailRecipe ||
+            assignModalTarget ||
+            customMealOpen ||
+            templatesModalOpen
+        )}
         context={{
           activeWeekIndex,
           activeWeekDates,

@@ -3,29 +3,36 @@ import React, { useEffect, useState } from 'react';
 const MALOXIE_LOGO_SRC = '/assets/aistudio/IMG_4277_e1118095.jpeg';
 
 let cachedTransparentWhiteUrl: string | null = null;
+let pendingWhitePromise: Promise<string> | null = null;
 
 function buildTransparentWhiteLogo(src: string): Promise<string> {
   if (cachedTransparentWhiteUrl) {
     return Promise.resolve(cachedTransparentWhiteUrl);
   }
+  if (pendingWhitePromise) {
+    return pendingWhitePromise;
+  }
 
-  return new Promise((resolve) => {
+  pendingWhitePromise = new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
+        const natW = img.naturalWidth || img.width;
+        const natH = img.naturalHeight || img.height;
+        const scale = Math.min(1, 512 / Math.max(natW, natH, 1));
+        const w = Math.max(1, Math.round(natW * scale));
+        const h = Math.max(1, Math.round(natH * scale));
         const canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) {
           resolve(src);
           return;
         }
 
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, w, h);
         const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
 
@@ -90,32 +97,41 @@ function buildTransparentWhiteLogo(src: string): Promise<string> {
     img.onerror = () => resolve(src);
     img.src = src;
   });
+
+  return pendingWhitePromise;
 }
 
 let cachedCroppedMaskUrl: string | null = null;
+let pendingMaskPromise: Promise<string> | null = null;
 
 export function getCroppedMaloxieMaskSrc(src: string = MALOXIE_LOGO_SRC): Promise<string> {
   if (cachedCroppedMaskUrl) {
     return Promise.resolve(cachedCroppedMaskUrl);
   }
+  if (pendingMaskPromise) {
+    return pendingMaskPromise;
+  }
 
-  return new Promise((resolve) => {
+  pendingMaskPromise = new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       try {
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
+        const natW = img.naturalWidth || img.width;
+        const natH = img.naturalHeight || img.height;
+        const scale = Math.min(1, 512 / Math.max(natW, natH, 1));
+        const w = Math.max(1, Math.round(natW * scale));
+        const h = Math.max(1, Math.round(natH * scale));
         const canvas = document.createElement('canvas');
         canvas.width = w;
         canvas.height = h;
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) {
           resolve(src);
           return;
         }
 
-        ctx.drawImage(img, 0, 0);
+        ctx.drawImage(img, 0, 0, w, h);
         const imgData = ctx.getImageData(0, 0, w, h);
         const data = imgData.data;
 
@@ -177,6 +193,8 @@ export function getCroppedMaloxieMaskSrc(src: string = MALOXIE_LOGO_SRC): Promis
     img.onerror = () => resolve(src);
     img.src = src;
   });
+
+  return pendingMaskPromise;
 }
 
 interface MaloxieMarkProps {

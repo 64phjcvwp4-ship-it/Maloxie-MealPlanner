@@ -346,12 +346,14 @@ export default function Strands({
   clickPulse = true,
   intro = true,
   lightMode = false,
+  paused = false,
   maxDevicePixelRatio = 2,
   className = '',
   style
 }) {
   const containerRef = useRef(null);
   const propsRef = useRef(null);
+  const wakeRef = useRef(null);
   propsRef.current = {
     colors,
     count,
@@ -379,6 +381,7 @@ export default function Strands({
     clickPulse,
     intro,
     lightMode,
+    paused,
     maxDevicePixelRatio
   };
 
@@ -578,7 +581,7 @@ export default function Strands({
       }
       draw();
       const settled =
-        reduced &&
+        (p.paused || reduced) &&
         Math.abs(st.activity - target) < 1e-3 &&
         Math.abs(st.pulse) < 1e-3 &&
         Math.abs(st.pulseV) < 1e-3 &&
@@ -586,15 +589,18 @@ export default function Strands({
         Math.abs(st.hover - st.hoverTarget) < 1e-3 &&
         Math.abs(st.lean[0] - st.leanTarget[0]) < 1e-3 &&
         Math.abs(st.lean[1] - st.leanTarget[1]) < 1e-3;
-      if (st.visible && !document.hidden && !st.lost && !settled) st.raf = requestAnimationFrame(frame);
+      if (st.visible && !document.hidden && !st.lost && !p.paused && !settled) {
+        st.raf = requestAnimationFrame(frame);
+      }
     };
 
     const wake = () => {
-      if (!st.raf && st.visible && !st.lost) {
+      if (!st.raf && st.visible && !st.lost && !propsRef.current.paused) {
         st.last = 0;
         st.raf = requestAnimationFrame(frame);
       }
     };
+    wakeRef.current = wake;
 
     const local = e => {
       const r = container.getBoundingClientRect();
@@ -663,6 +669,7 @@ export default function Strands({
     wake();
 
     return () => {
+      wakeRef.current = null;
       if (st.raf) cancelAnimationFrame(st.raf);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
@@ -678,6 +685,10 @@ export default function Strands({
       canvas.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (!paused) wakeRef.current?.();
+  }, [paused]);
 
   return <div ref={containerRef} className={`strands-container ${className}`.trim()} style={style} />;
 }

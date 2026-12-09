@@ -28,6 +28,7 @@ export interface StrandsProps {
   intro?: boolean;
   lightMode?: boolean;
   maxDevicePixelRatio?: number;
+  paused?: boolean;
   className?: string;
   style?: CSSProperties;
 }

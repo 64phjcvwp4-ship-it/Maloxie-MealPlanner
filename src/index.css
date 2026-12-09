@@ -63,7 +63,6 @@
   padding: 1.5px;
   pointer-events: none;
   z-index: 2;
-  will-change: opacity;
   background: linear-gradient(
     135deg,
     rgba(255, 250, 245, 0.96) 0%,

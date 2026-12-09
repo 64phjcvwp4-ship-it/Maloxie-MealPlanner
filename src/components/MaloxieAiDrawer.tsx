@@ -14,6 +14,7 @@ import { DEFAULT_PRICING_CONFIG, formatCurrency } from '../utils/currencyUtils';
 
 interface MaloxieAiDrawerProps {
   visible: boolean;
+  paused?: boolean;
   context: PlannerContext;
   onApplyAction: (action: MaloxieAction) => void;
 }
@@ -30,6 +31,7 @@ const CRYSTAL_COLORS = [
 
 export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
   visible,
+  paused = false,
   context,
   onApplyAction,
 }) => {
@@ -169,6 +171,7 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
                 rim={1.1}
                 interactive
                 clickPulse={false}
+                paused={paused || open}
                 maxDevicePixelRatio={1}
               />
             </div>
@@ -244,6 +247,7 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
                   rim={1.15}
                   interactive
                   clickPulse
+                  paused={paused}
                   maxDevicePixelRatio={1.25}
                 />
               </button>

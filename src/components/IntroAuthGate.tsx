@@ -1,10 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ArrowRight, ExternalLink, Play, RefreshCw, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  ExternalLink,
+  Mail,
+  Play,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import MetallicPaint from '../../components/MetallicPaint';
 import { BubbleButton } from './BubbleControls';
 import { MaloxieMark, getCroppedMaloxieMaskSrc } from './MaloxieMark';
 import { PWAInstallButton } from './PWAControls';
+
+const SUPPORT_EMAIL = 'maloxieforge@gmail.com';
+const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Maloxie Meal Planner Support')}`;
 
 interface IntroAuthGateProps {
   logoSrc: string;
@@ -16,6 +29,7 @@ interface IntroAuthGateProps {
   signInNeedsNewTab: boolean;
   signInIssueMessage: string | null;
   onGoogleSignIn: () => void;
+  onCancelSignIn: () => void;
   onUseDemo: () => void;
 }
 
@@ -29,10 +43,12 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
   signInNeedsNewTab,
   signInIssueMessage,
   onGoogleSignIn,
+  onCancelSignIn,
   onUseDemo,
 }) => {
   const [maskSrc, setMaskSrc] = useState<string | null>(null);
   const [replayKey, setReplayKey] = useState(0);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const textColRef = useRef<HTMLDivElement>(null);
   const emblemRef = useRef<HTMLButtonElement>(null);
 
@@ -45,6 +61,22 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
       active = false;
     };
   }, [logoSrc]);
+
+  useEffect(() => {
+    if (!copiedEmail) return;
+    const t = window.setTimeout(() => setCopiedEmail(false), 2400);
+    return () => window.clearTimeout(t);
+  }, [copiedEmail]);
+
+  const handleCopySupportEmail = async () => {
+    try {
+      await navigator.clipboard?.writeText(SUPPORT_EMAIL);
+      setCopiedEmail(true);
+    } catch {
+      // Fallback if clipboard API is unavailable
+      setCopiedEmail(false);
+    }
+  };
 
   const handleReplay = useCallback(() => {
     setReplayKey((k) => k + 1);
@@ -182,6 +214,17 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
               <ArrowRight className="w-3.5 h-3.5" />
             </BubbleButton>
 
+            {authBusy && (
+              <button
+                type="button"
+                onClick={onCancelSignIn}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E4A88E]/45 bg-[#2E2D24]/85 text-xs font-medium text-[#FAF8F6] hover:bg-[#3B392D] transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Cancel</span>
+              </button>
+            )}
+
             <BubbleButton
               variant="dark"
               size="md"
@@ -211,7 +254,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
                 <button
                   type="button"
                   onClick={onGoogleSignIn}
-                  disabled={!authReady}
+                  disabled={!authReady || authBusy}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#D9D0CB]/30 text-[#E5DFDA] hover:text-[#FAF8F6] hover:border-[#D9D0CB]/60 text-xs font-medium transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className="w-3 h-3" />
@@ -238,13 +281,41 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
             </div>
           )}
 
-          <div className="intro-stagger pt-0.5 flex flex-wrap items-center gap-3">
+          <div className="intro-stagger pt-0.5 flex flex-wrap items-center gap-2.5">
             <PWAInstallButton
               compactOnMobile={false}
               label="Add to Home Screen"
               variant="default"
               size="sm"
             />
+
+            <a
+              href={SUPPORT_MAILTO}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2E2D24]/85 hover:bg-[#3B392D] border border-[#D9D0CB]/25 text-xs font-medium text-[#FAF8F6] transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5 text-[#E4A88E] shrink-0" />
+              <span>Contact: {SUPPORT_EMAIL}</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => void handleCopySupportEmail()}
+              aria-label="Copy support email address"
+              title={`Copy ${SUPPORT_EMAIL}`}
+              className="inline-flex items-center gap-1 px-2.5 py-2 rounded-full bg-[#2E2D24]/70 hover:bg-[#3B392D] border border-[#D9D0CB]/20 text-[11px] font-medium text-[#D9D0CB] hover:text-[#FAF8F6] transition-colors cursor-pointer"
+            >
+              {copiedEmail ? (
+                <>
+                  <Check className="w-3 h-3 text-[#908B6F]" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3 h-3" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
           </div>
 
           <p className="intro-stagger text-xs text-[#D9D0CB]/70 flex items-center gap-1.5 pt-0.5">
@@ -285,7 +356,8 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
               mouseTilt={0.6}
               lightMode={false}
               intro
-              dpr={1.5}
+              paused={authBusy}
+              dpr={1.25}
               style={{ width: '100%', height: '100%' }}
             />
           </button>
@@ -302,7 +374,13 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
           Click the emblem to replay
         </button>
         <span className="text-[#D9D0CB]/55 text-center">
-          All components used are from React Bits and React Drops
+          Questions or issues? Email{' '}
+          <a
+            href={SUPPORT_MAILTO}
+            className="text-[#E4A88E] hover:text-[#FAF8F6] underline underline-offset-2"
+          >
+            {SUPPORT_EMAIL}
+          </a>
         </span>
         <button
           type="button"
