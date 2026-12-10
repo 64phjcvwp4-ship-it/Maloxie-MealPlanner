@@ -25,7 +25,7 @@ import {
   Recipe,
 } from '../types/mealPlanner';
 import { buildTargetMatchedTemplate, getTemplateMatchScore } from '../data/templates';
-import { GROCERY_CATEGORY_ORDER, MEAL_SLOT_LABELS, formatQuantity } from '../utils/groceryUtils';
+import { GROCERY_CATEGORY_ORDER, formatQuantity } from '../utils/groceryUtils';
 import {
   convertBaseUsdToLocal,
   convertLocalToBaseUsd,
@@ -39,6 +39,7 @@ import { RecipeImage } from './RecipeImage';
 import { SoapBubbleSearch } from '../../components/soap-bubble';
 import { BubbleButton, BubbleIconButton } from './BubbleControls';
 import { parseRecipeFromText } from '../utils/recipeTextParser';
+import { useTranslation } from '../i18n/LanguageContext';
 
 const ALL_DIETARY_TAGS: DietaryTag[] = [
   'High Protein',
@@ -74,6 +75,7 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
   onClose,
   onAssign,
 }) => {
+  const { t, intlLocale } = useTranslation();
   const [query, setQuery] = useState('');
   const [filterMode, setFilterMode] = useState<'recommended' | 'favorites' | 'all'>('recommended');
   const [servings, setServings] = useState(1);
@@ -119,15 +121,15 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
         <div className="px-6 py-4 border-b border-[#D9D0CB] flex items-center justify-between gap-4">
           <div>
             <h2 id="assign-modal-title" className="text-lg font-semibold text-[#2E2D24]">
-              Add to {MEAL_SLOT_LABELS[slot]}
+              {t.modals.addTo} {t.slots[slot]}
             </h2>
-            <p className="text-xs text-[#6A6754] mt-0.5">{formatFullDayLabel(date)}</p>
+            <p className="text-xs text-[#6A6754] mt-0.5">{formatFullDayLabel(date, intlLocale)}</p>
           </div>
           <BubbleIconButton
             variant="default"
             iconSize="md"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t.modals.close}
           >
             <X className="w-4 h-4" />
           </BubbleIconButton>
@@ -143,17 +145,17 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
                 onClick={() => setFilterMode(mode)}
               >
                 {mode === 'recommended'
-                  ? `Best for ${MEAL_SLOT_LABELS[slot]}`
+                  ? `${t.modals.bestFor} ${t.slots[slot]}`
                   : mode === 'favorites'
-                  ? 'Favorites'
-                  : 'All Recipes'}
+                  ? t.modals.favorites
+                  : t.modals.allRecipes}
               </BubbleButton>
             ))}
           </div>
 
           <div className="flex items-center gap-4 text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-[#4A483A]">Servings:</span>
+              <span className="text-[#4A483A]">{t.modals.servings}</span>
               <div className="inline-flex items-center border border-[#D9D0CB] rounded-full bg-[#FAF8F6] px-0.5">
                 <button
                   type="button"
@@ -184,7 +186,7 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
                 onChange={(e) => setIsLeftover(e.target.checked)}
                 className="rounded border-[#908B6F] accent-[#6A6754] focus:ring-[#6A6754]"
               />
-              <span>Mark as leftover</span>
+              <span>{t.modals.markLeftover}</span>
             </label>
           </div>
         </div>
@@ -194,8 +196,8 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
             <SoapBubbleSearch
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search recipes or dietary tags..."
-              aria-label="Search recipes or dietary tags"
+              placeholder={t.modals.searchPlaceholder}
+              aria-label={t.modals.searchPlaceholder}
               style={{ height: 38 }}
             />
           </div>
@@ -204,7 +206,7 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
         <div className="flex-1 overflow-y-auto divide-y divide-[#D9D0CB]">
           {filtered.length === 0 ? (
             <div className="py-12 text-center text-sm text-[#6A6754]">
-              No matching recipes found. Try switching to All Recipes.
+              {t.modals.noMatches}
             </div>
           ) : (
             filtered.map((recipe) => {
@@ -234,7 +236,7 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
                       <span aria-hidden="true">·</span>
                       <span>{totalMins} min</span>
                       <span aria-hidden="true">·</span>
-                      <span>{recipe.dietaryTags.slice(0, 2).join(', ')}</span>
+                      <span>{recipe.dietaryTags.slice(0, 2).map((tag) => t.dietary[tag]).join(', ')}</span>
                     </div>
                   </div>
 
@@ -246,7 +248,7 @@ export const AssignMealModal: React.FC<AssignMealModalProps> = ({
                       onClose();
                     }}
                   >
-                    Assign
+                    {t.modals.assign}
                   </BubbleButton>
                 </div>
               );
@@ -285,6 +287,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
   onAssignToDate,
   availableDates,
 }) => {
+  const { t, intlLocale } = useTranslation();
   const [servings, setServings] = useState<number>(recipe?.servings || 2);
   const [selectedDate, setSelectedDate] = useState<string>(availableDates[0] || '');
   const [selectedSlot, setSelectedSlot] = useState<MealSlotType>(recipe?.mealTypes[0] || 'dinner');
@@ -361,13 +364,13 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
                     <span aria-hidden="true">·</span>
                   </>
                 )}
-                <span>{recipe.mealTypes.map((m) => MEAL_SLOT_LABELS[m]).join(' / ')}</span>
+                <span>{recipe.mealTypes.map((m) => t.slots[m]).join(' / ')}</span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  {totalTime} min total ({recipe.prepTimeMinutes}m prep / {recipe.cookTimeMinutes}m cook)
+                  {totalTime} min ({recipe.prepTimeMinutes}m / {recipe.cookTimeMinutes}m)
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{recipe.difficulty}</span>
+                <span>{t.difficulty[recipe.difficulty]}</span>
               </div>
               <h2 id="recipe-detail-title" className="font-display text-xl sm:text-2xl font-bold leading-tight">
                 {recipe.title}
@@ -378,35 +381,35 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#D9D0CB] bg-[#F3EFEC] flex flex-wrap items-center justify-between gap-3 sm:gap-4">
             <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs">
               <div>
-                <span className="text-[#6A6754] block">Calories</span>
+                <span className="text-[#6A6754] block">{t.nutrition.calories}</span>
                 <span className="font-mono font-semibold text-sm tabular-nums text-[#2E2D24]">
                   {recipe.macrosPerServing.calories} kcal
                 </span>
               </div>
               <div className="h-6 w-px bg-[#D9D0CB]" />
               <div>
-                <span className="text-[#6A6754] block">Protein</span>
+                <span className="text-[#6A6754] block">{t.nutrition.protein}</span>
                 <span className="font-mono font-semibold text-sm tabular-nums text-[#6A6754]">
                   {recipe.macrosPerServing.protein}g
                 </span>
               </div>
               <div>
-                <span className="text-[#6A6754] block">Carbs</span>
+                <span className="text-[#6A6754] block">{t.nutrition.carbs}</span>
                 <span className="font-mono font-semibold text-sm tabular-nums text-[#2E2D24]">
                   {recipe.macrosPerServing.carbs}g
                 </span>
               </div>
               <div>
-                <span className="text-[#6A6754] block">Fat</span>
+                <span className="text-[#6A6754] block">{t.nutrition.fat}</span>
                 <span className="font-mono font-semibold text-sm tabular-nums text-[#2E2D24]">
                   {recipe.macrosPerServing.fat}g
                 </span>
               </div>
               <div className="h-6 w-px bg-[#D9D0CB] hidden sm:block" />
               <div>
-                <span className="text-[#6A6754] block">Yield & Prep</span>
+                <span className="text-[#6A6754] block">{t.modals.servings.replace(':', '')}</span>
                 <span className="font-mono font-semibold text-sm tabular-nums text-[#2E2D24]">
-                  {recipe.servings} srv · {recipe.prepTimeMinutes}m / {recipe.cookTimeMinutes}m
+                  {recipe.servings} · {recipe.prepTimeMinutes}m / {recipe.cookTimeMinutes}m
                 </span>
               </div>
             </div>
@@ -418,7 +421,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
                 onClick={() => onToggleFavorite(recipe.id)}
               >
                 <Heart className={`w-3.5 h-3.5 ${isFavorite ? 'fill-[#B43C2E] text-[#B43C2E]' : ''}`} />
-                <span>{isFavorite ? 'Favorited' : 'Save Favorite'}</span>
+                <span>{t.modals.favorites}</span>
               </BubbleButton>
             </div>
           </div>
@@ -435,19 +438,19 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
               )}
               {recipe.dietaryTags.length > 0 && (
                 <span className="font-semibold text-[#6A6754]">
-                  {recipe.dietaryTags.join(' · ')}
+                  {recipe.dietaryTags.map((tag) => t.dietary[tag]).join(' · ')}
                 </span>
               )}
             </div>
             {recipe.nutritionHighlights && recipe.nutritionHighlights.length > 0 && (
               <p className="text-xs text-[#4A483A]">
-                <span className="font-semibold text-[#2E2D24]">Nutrition Highlights: </span>
+                <span className="font-semibold text-[#2E2D24]">{t.nutrition.macroStudio}: </span>
                 {recipe.nutritionHighlights.join(' · ')}
               </p>
             )}
             {recipe.equipment && recipe.equipment.length > 0 && (
               <p className="text-xs text-[#6A6754]">
-                <span className="font-semibold text-[#2E2D24]">Equipment: </span>
+                <span className="font-semibold text-[#2E2D24]">{t.modals.chefsTechnique}: </span>
                 {recipe.equipment.join(' · ')}
               </p>
             )}
@@ -457,9 +460,9 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             <div className="md:col-span-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#2E2D24]">Ingredients</h3>
+                  <h3 className="text-sm font-semibold text-[#2E2D24]">{t.modals.ingredients}</h3>
                   <p className="text-[11px] font-mono tabular-nums text-[#14532D]">
-                    Est. {formatCurrency(totalRecipeCost, pricing.currencyCode)} ({formatCurrency(totalRecipeCost / Math.max(1, servings), pricing.currencyCode)}/srv)
+                    {formatCurrency(totalRecipeCost, pricing.currencyCode)} ({formatCurrency(totalRecipeCost / Math.max(1, servings), pricing.currencyCode)}/{t.calendar.servingsShort})
                   </p>
                 </div>
                 <div className="inline-flex items-center gap-1 border border-[#D9D0CB] rounded-full px-2 py-0.5 text-xs">
@@ -581,7 +584,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
 
             <div className="md:col-span-7 space-y-5">
               <div className="space-y-3">
-                <h3 className="text-sm font-semibold text-[#2E2D24]">Instructions</h3>
+                <h3 className="text-sm font-semibold text-[#2E2D24]">{t.modals.instructions}</h3>
                 <ol className="space-y-3">
                   {recipe.instructions.map((step, i) => (
                     <li key={i} className="flex gap-3 text-sm text-[#4A483A] leading-relaxed">
@@ -596,14 +599,14 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
 
               {recipe.chefTip && (
                 <div className="pt-4 border-t border-[#D9D0CB] text-xs text-[#4A483A] space-y-1">
-                  <div className="font-semibold text-[#2E2D24]">Chef&apos;s Technique</div>
+                  <div className="font-semibold text-[#2E2D24]">{t.modals.chefsTechnique}</div>
                   <p className="leading-relaxed">{recipe.chefTip}</p>
                 </div>
               )}
 
               {recipe.swaps && recipe.swaps.length > 0 && (
                 <div className="pt-4 border-t border-[#D9D0CB] text-xs text-[#4A483A] space-y-1.5">
-                  <div className="font-semibold text-[#2E2D24]">Smart Swaps & Variations</div>
+                  <div className="font-semibold text-[#2E2D24]">{t.modals.smartSwaps}</div>
                   <ul className="space-y-1 list-disc pl-4">
                     {recipe.swaps.map((swap, idx) => (
                       <li key={idx} className="leading-relaxed">
@@ -617,13 +620,12 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
               {(recipe.batchTip || recipe.reheatTip || recipe.storageDays) && (
                 <div className="p-3.5 bg-[#F3EFEC] border border-[#D9D0CB] rounded-lg text-xs text-[#4A483A] space-y-1.5">
                   <div className="font-semibold text-[#2E2D24]">
-                    Batch, Storage & Reheating
-                    {recipe.storageDays ? ` · Keeps ${recipe.storageDays} days chilled` : ''}
+                    {t.modals.batchStorage}
+                    {recipe.storageDays ? ` · ${recipe.storageDays}d` : ''}
                   </div>
                   {recipe.batchTip && <p className="leading-relaxed">{recipe.batchTip}</p>}
                   {recipe.reheatTip && (
                     <p className="leading-relaxed">
-                      <span className="font-semibold text-[#2E2D24]">Reheating: </span>
                       {recipe.reheatTip}
                     </p>
                   )}
@@ -636,7 +638,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
 
         <div className="shrink-0 px-4 py-2.5 sm:px-6 sm:py-3.5 border-t border-[#D9D0CB] bg-[#F3EFEC] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-medium text-[#4A483A] hidden sm:inline">Schedule meal:</span>
+            <span className="font-medium text-[#4A483A] hidden sm:inline">{t.modals.scheduleMeal}</span>
             <select
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
@@ -644,7 +646,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             >
               {availableDates.map((d) => (
                 <option key={d} value={d}>
-                  {formatFullDayLabel(d)}
+                  {formatFullDayLabel(d, intlLocale)}
                 </option>
               ))}
             </select>
@@ -655,7 +657,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             >
               {(['breakfast', 'lunch', 'dinner', 'snacks'] as MealSlotType[]).map((s) => (
                 <option key={s} value={s}>
-                  {MEAL_SLOT_LABELS[s]}
+                  {t.slots[s]}
                 </option>
               ))}
             </select>
@@ -671,7 +673,7 @@ export const RecipeDetailModal: React.FC<RecipeDetailModalProps> = ({
             }}
           >
             {addedFeedback ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>{addedFeedback ? 'Added to Calendar' : 'Add to Plan'}</span>
+            <span>{addedFeedback ? t.modals.addedToCalendar : t.modals.addToPlan}</span>
           </BubbleButton>
         </div>
       </div>
@@ -714,6 +716,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
   onClose,
   onSaveRecipe,
 }) => {
+  const { t } = useTranslation();
   const activeCurrency = getCurrencyOption(pricing.currencyCode);
   const urlInputRef = useRef<HTMLInputElement>(null);
   const pasteTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -1086,17 +1089,17 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
         <div className="px-6 py-4 border-b border-[#D9D0CB] flex items-center justify-between">
           <div>
             <h2 id="custom-recipe-title" className="text-lg font-semibold text-[#2E2D24]">
-              {initialMode === 'import' ? 'Import Recipe or Quick-Add Meal' : 'Quick-Add Custom Meal'}
+              {initialMode === 'import' ? t.recipes.importPasteRecipe : t.recipes.quickAddMeal}
             </h2>
             <p className="text-xs text-[#6A6754] mt-0.5">
-              Paste recipe text from any site or notes, or enter your own dish below.
+              {t.modals.pasteStep1} · {t.modals.pasteStep2} · {t.modals.pasteStep3}
             </p>
           </div>
           <BubbleIconButton
             variant="default"
             iconSize="md"
             onClick={onClose}
-            aria-label="Close modal"
+            aria-label={t.modals.close}
           >
             <X className="w-4 h-4" />
           </BubbleIconButton>
@@ -1108,7 +1111,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2E2D24]">
                 <FileText className="w-3.5 h-3.5 text-[#B86B4B]" />
-                <span>Quick Recipe Importer</span>
+                <span>{t.recipes.importRecipe}</span>
               </div>
               <div className="flex items-center gap-1 p-0.5 bg-[#EAE4E0] rounded-full">
                 <BubbleButton
@@ -1119,7 +1122,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     setImportError(null);
                   }}
                 >
-                  Paste Recipe Text
+                  {t.modals.pasteRecipeText}
                 </BubbleButton>
                 {hasServerImport && (
                   <BubbleButton
@@ -1146,10 +1149,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
-                        Copy recipe text
-                      </div>
-                      <div className="text-[10px] text-[#6A6754] leading-snug mt-0.5">
-                        From any website, blog, video caption, or Notes
+                        {t.modals.pasteStep1}
                       </div>
                     </div>
                   </div>
@@ -1159,10 +1159,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
-                        Paste &amp; parse
-                      </div>
-                      <div className="text-[10px] text-[#6A6754] leading-snug mt-0.5">
-                        Auto-fills ingredients, times, macros &amp; steps
+                        {t.modals.pasteStep2}
                       </div>
                     </div>
                   </div>
@@ -1172,10 +1169,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     </span>
                     <div className="min-w-0">
                       <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
-                        Review &amp; save
-                      </div>
-                      <div className="text-[10px] text-[#6A6754] leading-snug mt-0.5">
-                        Tweak details below, then tap Save to Library
+                        {t.modals.pasteStep3}
                       </div>
                     </div>
                   </div>
@@ -1186,8 +1180,8 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                   rows={4}
                   value={pastedRecipeText}
                   onChange={(e) => setPastedRecipeText(e.target.value)}
-                  placeholder={`Paste copied recipe text here:\nGarlic Butter Chicken Bowls\nServings: 2 | Prep: 10m | Cook: 15m | 510 kcal | 42g protein\nIngredients:\n- 300g chicken breast\n- 1 tbsp olive oil\n- 2 cups baby spinach\nInstructions:\n1. Sear chicken in olive oil.\n2. Toss with spinach and serve.`}
-                  aria-label="Paste recipe text"
+                  placeholder={`${t.modals.pasteStep2}:\nGarlic Butter Chicken Bowls\nServings: 2 | Prep: 10m | Cook: 15m | 510 kcal | 42g protein\nIngredients:\n- 300g chicken breast\n- 1 tbsp olive oil\n- 2 cups baby spinach\nInstructions:\n1. Sear chicken in olive oil.\n2. Toss with spinach and serve.`}
+                  aria-label={t.modals.pasteRecipeText}
                   className="w-full px-3 py-2 text-xs bg-[#FAF8F6] text-[#2E2D24] placeholder:text-[#908B6F] border border-[#D9D0CB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1202,7 +1196,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9E5236] hover:text-[#7D3F28] underline underline-offset-2 transition-colors"
                   >
                     <Sparkles className="w-3 h-3 shrink-0" />
-                    <span>Fill an example to see how it works</span>
+                    <span>{t.modals.loadSample}</span>
                   </button>
                   <BubbleButton
                     variant="terracotta"
@@ -1210,7 +1204,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     onClick={handleParsePastedText}
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Parse &amp; Fill Recipe</span>
+                    <span>{t.modals.extractRecipe}</span>
                   </BubbleButton>
                 </div>
               </div>
@@ -1339,7 +1333,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     size="xs"
                     onClick={() => toggleMealType(slot)}
                   >
-                    {MEAL_SLOT_LABELS[slot]}
+                    {t.slots[slot]}
                   </BubbleButton>
                 ))}
               </div>
@@ -1367,15 +1361,15 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#4A483A] mb-1">Difficulty</label>
+                <label className="block text-xs font-medium text-[#4A483A] mb-1">{t.difficulty.All}</label>
                 <select
                   value={difficulty}
                   onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
                   className="w-full px-2 py-1.5 text-sm border border-[#D9D0CB] rounded-lg bg-[#FAF8F6] text-[#2E2D24] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
                 >
-                  <option value="Easy">Easy</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Chef">Chef</option>
+                  <option value="Easy">{t.difficulty.Easy}</option>
+                  <option value="Medium">{t.difficulty.Medium}</option>
+                  <option value="Chef">{t.difficulty.Chef}</option>
                 </select>
               </div>
             </div>
@@ -1383,7 +1377,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[#4A483A] mb-1.5">
-              Dietary Tags
+              {t.dietary.All}
             </label>
             <div className="flex flex-wrap gap-1.5">
               {ALL_DIETARY_TAGS.map((tag) => (
@@ -1393,7 +1387,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                   size="xs"
                   onClick={() => toggleTag(tag)}
                 >
-                  {tag}
+                  {t.dietary[tag]}
                 </BubbleButton>
               ))}
             </div>
@@ -1418,7 +1412,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
             </div>
             <div className="grid grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] text-[#6A6754] mb-1">Calories</label>
+                <label className="block text-[11px] text-[#6A6754] mb-1">{t.nutrition.calories}</label>
                 <input
                   type="number"
                   min={0}
@@ -1428,7 +1422,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#6A6754] mb-1">Protein (g)</label>
+                <label className="block text-[11px] text-[#6A6754] mb-1">{t.nutrition.protein} (g)</label>
                 <input
                   type="number"
                   min={0}
@@ -1438,7 +1432,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#6A6754] mb-1">Carbs (g)</label>
+                <label className="block text-[11px] text-[#6A6754] mb-1">{t.nutrition.carbs} (g)</label>
                 <input
                   type="number"
                   min={0}
@@ -1448,7 +1442,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#6A6754] mb-1">Fat (g)</label>
+                <label className="block text-[11px] text-[#6A6754] mb-1">{t.nutrition.fat} (g)</label>
                 <input
                   type="number"
                   min={0}
@@ -1463,14 +1457,14 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-medium text-[#4A483A]">
-                Ingredients (for {servings} servings)
+                {t.modals.ingredients} ({servings})
               </span>
               <BubbleButton
                 variant="sage"
                 size="xs"
                 onClick={addIngredientRow}
               >
-                + Add ingredient
+                + {t.grocery.addItemBtn}
               </BubbleButton>
             </div>
             <div className="space-y-2">
@@ -1484,7 +1478,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                   <div key={ing.id} className="grid grid-cols-12 gap-1.5 items-center">
                     <input
                       type="text"
-                      placeholder="Ingredient"
+                      placeholder={t.modals.ingredients}
                       value={ing.name}
                       onChange={(e) => updateIngredient(idx, { name: e.target.value })}
                       className="col-span-3 px-2 py-1.5 text-xs bg-[#FAF8F6] text-[#2E2D24] placeholder:text-[#908B6F] border border-[#D9D0CB] rounded-md focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
@@ -1516,7 +1510,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
                     >
                       {GROCERY_CATEGORY_ORDER.map((cat) => (
                         <option key={cat} value={cat}>
-                          {cat}
+                          {t.categories[cat]}
                         </option>
                       ))}
                     </select>
@@ -1554,7 +1548,7 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-[#4A483A] mb-1">
-              Instructions (one step per line)
+              {t.modals.instructions}
             </label>
             <textarea
               rows={3}
@@ -1570,14 +1564,14 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
               size="md"
               onClick={onClose}
             >
-              Cancel
+              {t.intro.cancel}
             </BubbleButton>
             <BubbleButton
               type="submit"
               variant="primary"
               size="md"
             >
-              Save to Library
+              {t.modals.saveRecipe}
             </BubbleButton>
           </div>
         </form>
@@ -1615,6 +1609,7 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
   onApplyTemplate,
   onSaveCurrentAsTemplate,
 }) => {
+  const { t } = useTranslation();
   const [applyScope, setApplyScope] = useState<'current' | 'all'>('current');
   const [customName, setCustomName] = useState('');
 
@@ -1662,38 +1657,38 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
         <div className="px-6 py-4 border-b border-[#D9D0CB] flex items-center justify-between">
           <div>
             <h2 id="template-modal-title" className="text-lg font-semibold text-[#2E2D24]">
-              Meal Plan Templates
+              {t.modals.mealTemplatesTitle}
             </h2>
             <p className="text-xs text-[#6A6754] mt-0.5">
-              Matched to your {targets.calories.toLocaleString()} kcal · {targets.protein}g protein daily target, or pick a curated goal plan.
+              {targets.calories.toLocaleString()} kcal · {targets.protein}g {t.nutrition.protein}
             </p>
           </div>
           <BubbleIconButton
             variant="default"
             iconSize="md"
             onClick={onClose}
-            aria-label="Close templates modal"
+            aria-label={t.modals.close}
           >
             <X className="w-4 h-4" />
           </BubbleIconButton>
         </div>
 
         <div className="px-6 py-3 border-b border-[#D9D0CB] bg-[#F3EFEC] flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-medium text-[#4A483A]">Apply template to:</span>
+          <span className="text-xs font-medium text-[#4A483A]">{t.modals.applyTemplate}:</span>
           <div className="flex items-center gap-1.5 p-1 bg-[#EAE4E0] rounded-full">
             <BubbleButton
               variant={applyScope === 'current' ? 'dark' : 'default'}
               size="sm"
               onClick={() => setApplyScope('current')}
             >
-              Week {activeWeekIndex + 1} Only
+              {t.nav.weekOf} {activeWeekIndex + 1}
             </BubbleButton>
             <BubbleButton
               variant={applyScope === 'all' ? 'dark' : 'default'}
               size="sm"
               onClick={() => setApplyScope('all')}
             >
-              All {planningHorizonWeeks} Planned Weeks
+              {t.calendar.allWeeks} ({planningHorizonWeeks})
             </BubbleButton>
           </div>
         </div>
@@ -1796,7 +1791,7 @@ export const ApplyTemplateModal: React.FC<ApplyTemplateModalProps> = ({
                   }}
                   className="shrink-0"
                 >
-                  Apply Template
+                  {t.modals.applyTemplate}
                 </BubbleButton>
               </div>
             );

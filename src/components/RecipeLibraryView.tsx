@@ -22,6 +22,7 @@ import { getRecipeCarouselSrc, getRecipeFallbackSvgSrc } from '../utils/recipeCa
 import { RecipeImage } from './RecipeImage';
 import { SoapBubbleSearch } from '../../components/soap-bubble';
 import { BubbleButton, BubbleIconButton } from './BubbleControls';
+import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 import FlexCarousel, { type FlexCarouselHandle } from '../../components/FlexCarousel';
 import Masonry, { type MasonryItem } from '../../components/Masonry';
@@ -57,6 +58,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
   onOpenImportModal,
   hasServerImport = false,
 }) => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [slotTab, setSlotTab] = useState<'all' | 'favorites' | MealSlotType>('all');
   const [dietFilter, setDietFilter] = useState<'All' | DietaryTag>('All');
@@ -143,8 +145,8 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
             <SoapBubbleSearch
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search recipes, ingredients, or flavors..."
-              aria-label="Search recipes"
+              placeholder={t.recipes.searchPlaceholder}
+              aria-label={t.recipes.searchPlaceholder}
               style={{ height: 38 }}
             />
           </div>
@@ -153,12 +155,12 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
             <div className="flex items-center gap-1.5 p-1 bg-[#EAE4E0]/75 rounded-full overflow-x-auto">
               {(
                 [
-                  { id: 'all', label: 'All' },
-                  { id: 'favorites', label: `Favorites (${favoriteIds.size})` },
-                  { id: 'breakfast', label: 'Breakfast' },
-                  { id: 'lunch', label: 'Lunch' },
-                  { id: 'dinner', label: 'Dinner' },
-                  { id: 'snacks', label: 'Snacks' },
+                  { id: 'all', label: t.recipes.all },
+                  { id: 'favorites', label: `${t.recipes.favorites} (${favoriteIds.size})` },
+                  { id: 'breakfast', label: t.slots.breakfast },
+                  { id: 'lunch', label: t.slots.lunch },
+                  { id: 'dinner', label: t.slots.dinner },
+                  { id: 'snacks', label: t.slots.snacks },
                 ] as const
               ).map((tab) => (
                 <BubbleButton
@@ -181,12 +183,12 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
                 {hasServerImport ? (
                   <>
                     <Link2 className="w-3.5 h-3.5" />
-                    <span>Import Recipe</span>
+                    <span>{t.recipes.importRecipe}</span>
                   </>
                 ) : (
                   <>
                     <FileText className="w-3.5 h-3.5" />
-                    <span>Import / Paste Recipe</span>
+                    <span>{t.recipes.importPasteRecipe}</span>
                   </>
                 )}
               </BubbleButton>
@@ -198,7 +200,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
               onClick={onOpenCustomModal}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Quick-Add Meal</span>
+              <span>{t.recipes.quickAddMeal}</span>
             </BubbleButton>
           </div>
         </div>
@@ -214,7 +216,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
                 size="xs"
                 onClick={() => setDietFilter(tag)}
               >
-                {tag}
+                {t.dietary[tag]}
               </BubbleButton>
             ))}
           </div>
@@ -226,9 +228,9 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
               onChange={(e) => setTimeFilter(e.target.value as 'all' | '20' | '35')}
               className="px-2.5 py-1.5 border border-[#D9D0CB] rounded-lg bg-[#FAF8F6] text-[#2E2D24] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
             >
-              <option value="all">Any Cook Time</option>
-              <option value="20">20 min or less</option>
-              <option value="35">35 min or less</option>
+              <option value="all">{t.recipes.anyCookTime}</option>
+              <option value="20">{t.recipes.under20Min}</option>
+              <option value="35">{t.recipes.under35Min}</option>
             </select>
 
             <select
@@ -239,10 +241,10 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
               }
               className="px-2.5 py-1.5 border border-[#D9D0CB] rounded-lg bg-[#FAF8F6] text-[#2E2D24] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
             >
-              <option value="All">All Difficulties</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Chef">Chef</option>
+              <option value="All">{t.difficulty.All}</option>
+              <option value="Easy">{t.difficulty.Easy}</option>
+              <option value="Medium">{t.difficulty.Medium}</option>
+              <option value="Chef">{t.difficulty.Chef}</option>
             </select>
           </div>
         </div>
@@ -252,13 +254,13 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
       {slotTab === 'all' && dietFilter === 'All' && !query && favoriteRecipes.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#FAF8F6] drop-shadow-[0_1px_6px_rgba(46,45,36,0.5)]">Favorite Meals</h2>
+            <h2 className="text-sm font-semibold text-[#FAF8F6] drop-shadow-[0_1px_6px_rgba(46,45,36,0.5)]">{t.recipes.favoriteMeals}</h2>
             <button
               type="button"
               onClick={() => setSlotTab('favorites')}
               className="text-xs font-medium text-[#E5DFDA] hover:text-[#FAF8F6] hover:underline"
             >
-              View all {favoriteRecipes.length}
+              {t.recipes.viewAll} {favoriteRecipes.length}
             </button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -298,7 +300,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
       {filtered.length === 0 ? (
         <div className="bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl p-12 text-center space-y-3">
           <p className="text-sm text-[#4A483A]">
-            No recipes match your active search or dietary filters.
+            {t.recipes.emptySearch}
           </p>
           <BubbleButton
             variant="default"
@@ -311,7 +313,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
               setDifficultyFilter('All');
             }}
           >
-            Reset Filters
+            {t.recipes.resetFilters}
           </BubbleButton>
         </div>
       ) : (
@@ -321,10 +323,10 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
             <div className="px-5 py-3.5 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-[#2E2D24]">
-                  Recipe Showcase ({filtered.length})
+                  {t.recipes.showcase} ({filtered.length})
                 </h2>
                 <p className="text-xs text-[#6A6754]">
-                  Use arrows, drag, scroll, or click a card to zoom into focus
+                  {t.recipes.showcaseHint}
                 </p>
               </div>
               {activeCarouselRecipe && (
@@ -370,7 +372,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
                     size="sm"
                     onClick={() => onSelectRecipe(activeCarouselRecipe)}
                   >
-                    Open Full Recipe
+                    {t.recipes.viewRecipe}
                   </BubbleButton>
                 </div>
               )}
@@ -481,13 +483,8 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-[#FAF8F6] drop-shadow-[0_1px_6px_rgba(46,45,36,0.5)]">
-                  Recipe Collection ({filtered.length})
+                  {t.recipes.allRecipes} ({filtered.length})
                 </h2>
-                <p className="text-xs text-[#E5DFDA]">
-                  {browseLayout === 'masonry'
-                    ? 'Drag tiles to arrange your board or click any dish for full instructions'
-                    : 'Compare cooking times, macros, and dietary tags side by side'}
-                </p>
               </div>
               <div className="flex items-center gap-1.5 p-1 bg-[#EAE4E0]/85 rounded-full">
                 <BubbleButton
@@ -496,7 +493,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
                   onClick={() => setBrowseLayout('masonry')}
                 >
                   <Columns3 className="w-3.5 h-3.5" />
-                  <span>Masonry Board</span>
+                  <span>{t.recipes.masonryView}</span>
                 </BubbleButton>
                 <BubbleButton
                   variant={browseLayout === 'grid' ? 'dark' : 'default'}
@@ -504,7 +501,7 @@ export const RecipeLibraryView: React.FC<RecipeLibraryViewProps> = ({
                   onClick={() => setBrowseLayout('grid')}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>Card Grid</span>
+                  <span>{t.recipes.gridView}</span>
                 </BubbleButton>
               </div>
             </div>

@@ -21,7 +21,6 @@ import {
   Recipe,
 } from '../types/mealPlanner';
 import {
-  MEAL_SLOT_LABELS,
   computeDayMacros,
   generateGroceryList,
 } from '../utils/groceryUtils';
@@ -33,6 +32,7 @@ import {
   getIngredientLocalPrice,
 } from '../utils/currencyUtils';
 import { BubbleButton } from './BubbleControls';
+import { useTranslation } from '../i18n/LanguageContext';
 
 interface NutritionViewProps {
   weeksDates: string[][];
@@ -147,6 +147,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
   onOpenRecipeDetail,
   onNavigateToCalendar,
 }) => {
+  const { t, intlLocale } = useTranslation();
   const [studioOpen, setStudioOpen] = useState(false);
   const [studioMode, setStudioMode] = useState<StudioMode>('macros');
   const [syncCaloriesToMacros, setSyncCaloriesToMacros] = useState(true);
@@ -219,7 +220,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
             mealCount += 1;
             slotBreakdown[slot].count += 1;
             slotBreakdown[slot].titles.push(
-              `${recipe.title}${entry.isLeftover ? ' (Leftover)' : ''}`
+              `${recipe.title}${entry.isLeftover ? ` (${t.calendar.leftover})` : ''}`
             );
             slotBreakdown[slot].macros.calories += Math.round(
               recipe.macrosPerServing.calories * entry.servings
@@ -239,13 +240,13 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
 
       return {
         date,
-        header: formatShortDayHeader(date),
+        header: formatShortDayHeader(date, intlLocale),
         macros,
         mealCount,
         slotBreakdown,
       };
     });
-  }, [weekDates, daysMap, recipesMap]);
+  }, [weekDates, daysMap, recipesMap, intlLocale, t.calendar.leftover]);
 
   const plannedDays = useMemo(
     () => dailyStats.filter((d) => d.macros.calories > 0),
@@ -361,14 +362,14 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
         plannedDays.length > 0 ? Math.round((s.calories / totalCal) * 100) : 0;
       return {
         slot,
-        label: MEAL_SLOT_LABELS[slot],
+        label: t.slots[slot],
         avgCal,
         avgPro,
         sharePct,
         meals: s.meals,
       };
     });
-  }, [dailyStats, weeklyTotals.calories, plannedDays.length, activeDaysCount]);
+  }, [dailyStats, weeklyTotals.calories, plannedDays.length, activeDaysCount, t.slots]);
 
   // Top recipe contributors for the week
   const topContributors = useMemo(() => {
@@ -557,7 +558,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
         <div className="flex flex-wrap items-center gap-3 min-w-0 max-w-full">
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 p-1 bg-[#EAE4E0]/80 rounded-2xl sm:rounded-full max-w-full sm:overflow-x-auto">
             {weeksDates.map((dates, idx) => (
-              <BubbleButton
+                <BubbleButton
                 key={idx}
                 variant={activeWeekIndex === idx ? 'dark' : 'default'}
                 size="sm"
@@ -567,18 +568,18 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   setExpandedLedgerDate(null);
                 }}
               >
-                Week {idx + 1} · {formatWeekRangeLabel(dates)}
+                {t.nav.weekOf} {idx + 1} · {formatWeekRangeLabel(dates, intlLocale)}
               </BubbleButton>
             ))}
           </div>
 
           <div className="hidden sm:flex items-center gap-2 text-xs text-[#6A6754] font-mono tabular-nums">
-            <span>{plannedDays.length}/7 days planned</span>
+            <span>{plannedDays.length}/7</span>
             <span aria-hidden="true">·</span>
-            <span>{weeklyTotals.meals} meals</span>
+            <span>{weeklyTotals.meals} {t.hero.mealsPlanned}</span>
             <span aria-hidden="true">·</span>
             <span>
-              {adherenceDaysCount}/{plannedDays.length || 0} on calorie goal
+              {adherenceDaysCount}/{plannedDays.length || 0}
             </span>
           </div>
         </div>
@@ -597,7 +598,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
             }}
           >
             <Calculator className="w-3.5 h-3.5" />
-            <span>TDEE Calculator</span>
+            <span>{t.nutrition.tdeeEstimator}</span>
           </BubbleButton>
 
           <BubbleButton
@@ -614,7 +615,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
           >
             <Target className="w-3.5 h-3.5" />
             <span>
-              {studioOpen && studioMode === 'macros' ? 'Close Target Studio' : 'Edit Targets'}
+              {studioOpen && studioMode === 'macros' ? t.modals.close : t.nutrition.dailyTargets}
             </span>
           </BubbleButton>
         </div>
@@ -635,8 +636,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                 }`}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden truncate">Macro Studio</span>
-                <span className="hidden sm:inline">Macro &amp; Budget Studio</span>
+                <span className="truncate">{t.nutrition.macroStudio}</span>
               </button>
               <button
                 type="button"
@@ -648,8 +648,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                 }`}
               >
                 <Calculator className="w-3.5 h-3.5 shrink-0" />
-                <span className="sm:hidden truncate">Daily Estimate</span>
-                <span className="hidden sm:inline">Daily Needs Estimator (TDEE)</span>
+                <span className="truncate">{t.nutrition.tdeeEstimator}</span>
               </button>
             </div>
 
@@ -701,7 +700,9 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                           : 'bg-[#F3EFEC]/70 text-[#2E2D24] border-[#D9D0CB] hover:bg-[#EAE4E0]/75'
                       }`}
                     >
-                      <div className="text-xs font-semibold">{preset.label}</div>
+                      <div className="text-xs font-semibold">
+                        {t.nutrition.goalLabels[preset.id as keyof typeof t.nutrition.goalLabels] || preset.label}
+                      </div>
                       <div
                         className={`text-[11px] font-mono tabular-nums mt-0.5 ${
                           isMatch ? 'text-[#D9D0CB]' : 'text-[#6A6754]'
@@ -718,7 +719,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 pt-2">
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <label className="font-medium text-[#4A483A]">Daily Calories</label>
+                    <label className="font-medium text-[#4A483A]">{t.nutrition.calories}</label>
                     <span className="font-mono font-semibold tabular-nums text-[#2E2D24]">
                       {targets.calories} kcal
                     </span>
@@ -770,7 +771,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   [
                     {
                       key: 'protein',
-                      label: 'Protein (4 kcal/g)',
+                      label: `${t.nutrition.protein} (4 kcal/g)`,
                       pct: targetPctP,
                       accent: 'accent-[#4A483A]',
                       min: 40,
@@ -778,7 +779,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                     },
                     {
                       key: 'carbs',
-                      label: 'Carbs (4 kcal/g)',
+                      label: `${t.nutrition.carbs} (4 kcal/g)`,
                       pct: targetPctC,
                       accent: 'accent-[#908B6F]',
                       min: 20,
@@ -786,7 +787,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                     },
                     {
                       key: 'fat',
-                      label: 'Fat (9 kcal/g)',
+                      label: `${t.nutrition.fat} (9 kcal/g)`,
                       pct: targetPctF,
                       accent: 'accent-[#B86B4B]',
                       min: 20,
@@ -843,7 +844,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                 <div>
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <label className="font-medium text-[#4A483A]">
-                      Weekly Cap ({activeCurrency.code})
+                      {t.nutrition.weeklyBudget} ({activeCurrency.code})
                     </label>
                     <span className="font-mono font-semibold tabular-nums text-[#14532D]">
                       {formatCurrency(targets.weeklyBudget, pricing.currencyCode, {
@@ -1156,19 +1157,19 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
 
                 <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[#D9D0CB] text-center font-mono tabular-nums">
                   <div>
-                    <div className="text-[11px] text-[#6A6754]">Protein</div>
+                    <div className="text-[11px] text-[#6A6754]">{t.nutrition.protein}</div>
                     <div className="text-sm font-semibold text-[#2E2D24]">
                       {tdeeEstimate.protein}g
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-[#6A6754]">Carbs</div>
+                    <div className="text-[11px] text-[#6A6754]">{t.nutrition.carbs}</div>
                     <div className="text-sm font-semibold text-[#2E2D24]">
                       {tdeeEstimate.carbs}g
                     </div>
                   </div>
                   <div>
-                    <div className="text-[11px] text-[#6A6754]">Fat</div>
+                    <div className="text-[11px] text-[#6A6754]">{t.nutrition.fat}</div>
                     <div className="text-sm font-semibold text-[#2E2D24]">
                       {tdeeEstimate.fat}g
                     </div>
@@ -1191,7 +1192,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                       setStudioMode('macros');
                     }}
                   >
-                    Apply Calculated Targets
+                    {t.nutrition.applyPlan}
                   </BubbleButton>
                   {onApplyCalculatedPlan && (
                     <BubbleButton
@@ -1208,7 +1209,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                         });
                       }}
                     >
-                      Apply Targets & Build Week Plan
+                      {t.nutrition.applyPlan}
                     </BubbleButton>
                   )}
                 </div>
@@ -1222,17 +1223,16 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
       {plannedDays.length === 0 ? (
         <div className="bg-[#FAF8F6]/90 maloxie-peach-block rounded-2xl p-12 text-center space-y-3">
           <h3 className="font-display text-lg font-semibold text-[#2E2D24]">
-            No meals scheduled for Week {activeWeekIndex + 1} yet
+            {t.nav.weekOf} {activeWeekIndex + 1} · {t.calendar.noMealsWeek}
           </h3>
           <p className="text-xs sm:text-sm text-[#6A6754] max-w-md mx-auto leading-relaxed">
-            Add breakfasts, lunches, or dinners on the Calendar to unlock your daily macro curves,
-            slot distribution, and cost-per-protein analysis.
+            {t.nutrition.emptyPrompt}
           </p>
           {onNavigateToCalendar && (
             <div className="pt-2">
               <BubbleButton variant="primary" size="md" onClick={onNavigateToCalendar}>
                 <CalendarDays className="w-3.5 h-3.5" />
-                <span>Plan Week {activeWeekIndex + 1} Meals</span>
+                <span>{t.nutrition.goToCalendar}</span>
               </BubbleButton>
             </div>
           )}
@@ -1246,11 +1246,11 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold text-[#2E2D24]">
-                    7-Day Nutrition Trajectory
+                    {t.nutrition.macroStudio}
                   </h2>
                   <p className="text-xs text-[#6A6754] mt-0.5 font-mono tabular-nums">
-                    Avg {avgDaily.calories.toLocaleString()} kcal · {avgDaily.protein}g P ·{' '}
-                    {avgDaily.carbs}g C · {avgDaily.fat}g F across {plannedDays.length} planned days
+                    {avgDaily.calories.toLocaleString(intlLocale)} kcal · {avgDaily.protein}g P ·{' '}
+                    {avgDaily.carbs}g C · {avgDaily.fat}g F ({plannedDays.length}/7)
                   </p>
                 </div>
 
@@ -1258,11 +1258,11 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                 <div className="flex items-center gap-1 p-1 bg-[#EAE4E0]/80 rounded-full overflow-x-auto">
                   {(
                     [
-                      { id: 'calories', label: 'Calories' },
-                      { id: 'macroMix', label: 'Macro Mix' },
-                      { id: 'protein', label: 'Protein' },
-                      { id: 'carbs', label: 'Carbs' },
-                      { id: 'fat', label: 'Fat' },
+                      { id: 'calories', label: t.nutrition.calories },
+                      { id: 'macroMix', label: t.nutrition.macroStudio },
+                      { id: 'protein', label: t.nutrition.protein },
+                      { id: 'carbs', label: t.nutrition.carbs },
+                      { id: 'fat', label: t.nutrition.fat },
                     ] as const
                   ).map((m) => (
                     <button
@@ -1495,15 +1495,15 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   <div className="flex items-center justify-end gap-4 text-[11px] text-[#6A6754] pt-1">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#4A483A]" />
-                      Protein
+                      {t.nutrition.protein}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#908B6F]" />
-                      Carbs
+                      {t.nutrition.carbs}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#B86B4B]" />
-                      Fat
+                      {t.nutrition.fat}
                     </span>
                   </div>
                 )}
@@ -1517,17 +1517,17 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                       {inspectedDay.header.weekday}, {inspectedDay.header.monthShort}{' '}
                       {inspectedDay.header.dayNum}
                       <span className="font-normal text-[#6A6754] ml-2">
-                        · {inspectedDay.mealCount} meal{inspectedDay.mealCount === 1 ? '' : 's'}
+                        · {inspectedDay.mealCount}
                       </span>
                     </div>
                     <div className="text-xs text-[#6A6754] mt-0.5 truncate max-w-xl">
                       {SLOTS_ORDER.map((s) =>
                         inspectedDay.slotBreakdown[s].titles.length > 0
-                          ? `${MEAL_SLOT_LABELS[s]}: ${inspectedDay.slotBreakdown[s].titles.join(', ')}`
+                          ? `${t.slots[s]}: ${inspectedDay.slotBreakdown[s].titles.join(', ')}`
                           : null
                       )
                         .filter(Boolean)
-                        .join(' · ') || 'No meals assigned to this day yet.'}
+                        .join(' · ') || t.calendar.noMealsWeek}
                     </div>
                   </div>
 
@@ -1565,10 +1565,10 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
             <section className="lg:col-span-4 bg-[#FAF8F6]/90 maloxie-peach-block rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
               <div>
                 <h2 className="text-base font-semibold text-[#2E2D24]">
-                  Macro Architecture
+                  {t.nutrition.dailyTargets}
                 </h2>
-                <p className="text-xs text-[#6A6754] mt-0.5">
-                  Daily average energy share vs your {targets.calories.toLocaleString()} kcal target
+                <p className="text-xs text-[#6A6754] mt-0.5 font-mono tabular-nums">
+                  {targets.calories.toLocaleString(intlLocale)} kcal
                 </p>
               </div>
 
@@ -1617,9 +1617,9 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                     <span className="font-mono text-xl font-bold tabular-nums text-[#2E2D24]">
-                      {avgDaily.calories.toLocaleString()}
+                      {avgDaily.calories.toLocaleString(intlLocale)}
                     </span>
-                    <span className="text-[11px] text-[#6A6754]">avg kcal/day</span>
+                    <span className="text-[11px] text-[#6A6754]">{t.hero.avgKcalDay}</span>
                   </div>
                 </div>
 
@@ -1627,7 +1627,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-[#4A483A]">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#4A483A]" />
-                      Protein
+                      {t.nutrition.protein}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-[#2E2D24]">
                       {actualPctP}%{' '}
@@ -1637,7 +1637,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-[#4A483A]">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#908B6F]" />
-                      Carbs
+                      {t.nutrition.carbs}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-[#2E2D24]">
                       {actualPctC}%{' '}
@@ -1647,7 +1647,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-[#4A483A]">
                       <span className="w-2.5 h-2.5 rounded-sm bg-[#B86B4B]" />
-                      Fat
+                      {t.nutrition.fat}
                     </span>
                     <span className="font-mono tabular-nums font-semibold text-[#2E2D24]">
                       {actualPctF}%{' '}
@@ -1662,28 +1662,28 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                 {(
                   [
                     {
-                      label: 'Calories',
+                      label: t.nutrition.calories,
                       val: avgDaily.calories,
                       target: targets.calories,
                       unit: 'kcal',
                       barClass: 'bg-[#6A6754]',
                     },
                     {
-                      label: 'Protein',
+                      label: t.nutrition.protein,
                       val: avgDaily.protein,
                       target: targets.protein,
                       unit: 'g',
                       barClass: 'bg-[#4A483A]',
                     },
                     {
-                      label: 'Carbohydrates',
+                      label: t.nutrition.carbs,
                       val: avgDaily.carbs,
                       target: targets.carbs,
                       unit: 'g',
                       barClass: 'bg-[#908B6F]',
                     },
                     {
-                      label: 'Dietary Fat',
+                      label: t.nutrition.fat,
                       val: avgDaily.fat,
                       target: targets.fat,
                       unit: 'g',
@@ -1804,19 +1804,19 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-base font-semibold text-[#2E2D24]">
-                    Top Weekly Contributors
+                    {t.nutrition.topContributors}
                   </h2>
                   <p className="text-xs text-[#6A6754] mt-0.5">
-                    Highest impact recipes scheduled in Week {activeWeekIndex + 1}
+                    {t.nav.weekOf} {activeWeekIndex + 1}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-1 p-1 bg-[#EAE4E0]/80 rounded-full">
                   {(
                     [
-                      { id: 'protein', label: 'Most Protein' },
-                      { id: 'calories', label: 'Most Calories' },
-                      { id: 'value', label: 'Best Value' },
+                      { id: 'protein', label: t.nutrition.protein },
+                      { id: 'calories', label: t.nutrition.calories },
+                      { id: 'value', label: t.nutrition.weeklyBudget },
                     ] as const
                   ).map((mode) => (
                     <button
@@ -1923,14 +1923,14 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#D9D0CB] text-xs font-medium text-[#6A6754]">
-                    <th className="py-3 px-5">Day</th>
-                    <th className="py-3 px-4 text-right">Meals</th>
-                    <th className="py-3 px-4 text-right">Calories</th>
-                    <th className="py-3 px-4 text-right">Protein</th>
-                    <th className="py-3 px-4 text-right">Carbs</th>
-                    <th className="py-3 px-4 text-right">Fat</th>
-                    <th className="py-3 px-4 text-right">Caloric Split</th>
-                    <th className="py-3 px-5 text-right">Target Status</th>
+                    <th className="py-3 px-5">{t.nav.calendarShort}</th>
+                    <th className="py-3 px-4 text-right">{t.nav.recipesShort}</th>
+                    <th className="py-3 px-4 text-right">{t.nutrition.calories}</th>
+                    <th className="py-3 px-4 text-right">{t.nutrition.protein}</th>
+                    <th className="py-3 px-4 text-right">{t.nutrition.carbs}</th>
+                    <th className="py-3 px-4 text-right">{t.nutrition.fat}</th>
+                    <th className="py-3 px-4 text-right">%</th>
+                    <th className="py-3 px-5 text-right">{t.nutrition.dailyTargets}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#D9D0CB] text-xs">
@@ -2029,7 +2029,7 @@ export const NutritionView: React.FC<NutritionViewProps> = ({
                                       <div key={slot} className="space-y-1">
                                         <div className="flex items-center justify-between text-[11px]">
                                           <span className="font-semibold text-[#2E2D24]">
-                                            {MEAL_SLOT_LABELS[slot]}
+                                            {t.slots[slot]}
                                           </span>
                                           <span className="font-mono tabular-nums text-[#6A6754]">
                                             {b.macros.calories} kcal · {b.macros.protein}g P

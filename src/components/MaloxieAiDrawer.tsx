@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, Check, RotateCcw, X } from 'lucide-react';
 import Strands from '../../components/Strands';
 import { BubbleButton } from './BubbleControls';
+import { useTranslation } from '../i18n/LanguageContext';
 import {
   analyzeActiveWeek,
   createInitialAiGreeting,
@@ -35,6 +36,7 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
   context,
   onApplyAction,
 }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
@@ -56,14 +58,10 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
       { compact: true }
     );
     return [
-      'Review my week',
-      'Create a high-protein week',
-      'Fill my empty slots',
-      `Create a budget week under ${budgetTargetLabel}`,
-      'Quick 20-minute weeknight plan',
-      'Vegetarian week plan',
+      ...t.ai.quickPrompts,
+      `${t.hero.weeklyBudget} <= ${budgetTargetLabel}`,
     ];
-  }, [context.targets.weeklyBudget, activeCurrencyCode]);
+  }, [context.targets.weeklyBudget, activeCurrencyCode, t]);
 
   useEffect(() => {
     if (!open) return;
@@ -177,10 +175,10 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
             </div>
             <div className="text-left leading-tight">
               <div className="font-display text-xs font-semibold text-[#FAF8F6] whitespace-nowrap">
-                Maloxie AI
+                {t.ai.assistantTitle}
               </div>
               <div className="hidden sm:block text-[11px] text-[#D9D0CB] whitespace-nowrap">
-                Plan &amp; feedback
+                {t.ai.launcherSub}
               </div>
             </div>
           </button>
@@ -210,10 +208,10 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
                 type="button"
                 onClick={handleReset}
                 className="inline-flex items-center gap-1.5 text-xs text-[#D9D0CB] hover:text-[#FAF8F6] transition-colors whitespace-nowrap shrink-0"
-                title="Reset conversation"
+                title={t.ai.newChat}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>New chat</span>
+                <span>{t.ai.newChat}</span>
               </button>
 
               <button
@@ -404,7 +402,7 @@ export const MaloxieAiDrawer: React.FC<MaloxieAiDrawerProps> = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask for a plan, macro goal, or week feedback..."
+              placeholder={t.ai.placeholder}
               className="maloxie-input flex-1 rounded-full px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#D9D0CB]/45"
             />
             <BubbleButton

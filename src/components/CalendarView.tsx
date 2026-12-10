@@ -29,6 +29,7 @@ import {
 import { computeDayMacros, MEAL_SLOT_LABELS } from '../utils/groceryUtils';
 import { getRecipeCarouselSrc } from '../utils/recipeCardDataUri';
 import { BubbleButton } from './BubbleControls';
+import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 import Masonry, { type MasonryItem } from '../../components/Masonry';
 
@@ -92,6 +93,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   onOpenTemplates,
   onClearWeek,
 }) => {
+  const { t, intlLocale } = useTranslation();
   const [viewMode, setViewMode] = useState<'week' | 'multi'>('week');
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [drawerFilter, setDrawerFilter] = useState<'all' | 'favorites' | 'quick'>('all');
@@ -222,23 +224,23 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   setViewMode('week');
                 }}
               >
-                Wk {idx + 1} · {formatWeekRangeLabel(dates)}
+                {t.calendar.wkShort} {idx + 1} · {formatWeekRangeLabel(dates, intlLocale)}
               </BubbleButton>
             ))}
           </div>
 
           <div className="flex items-center gap-1.5 text-xs text-[#4A483A]">
-            <span>Plan ahead:</span>
+            <span>{t.calendar.planAhead}</span>
             <select
               aria-label="Planning horizon weeks"
               value={planningHorizonWeeks}
               onChange={(e) => onChangeHorizon(Number(e.target.value))}
               className="px-2.5 py-1.5 text-xs font-medium text-[#2E2D24] bg-[#FAF8F6] border border-[#D9D0CB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
             >
-              <option value={1}>1 Week</option>
-              <option value={2}>2 Weeks</option>
-              <option value={3}>3 Weeks</option>
-              <option value={4}>4 Weeks</option>
+              <option value={1}>1 {t.calendar.weekUnitSingle}</option>
+              <option value={2}>2 {t.calendar.weekUnitPlural}</option>
+              <option value={3}>3 {t.calendar.weekUnitPlural}</option>
+              <option value={4}>4 {t.calendar.weekUnitPlural}</option>
             </select>
           </div>
         </div>
@@ -251,7 +253,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               onClick={() => setViewMode('week')}
             >
               <Calendar className="w-3.5 h-3.5" />
-              <span>Week Detail</span>
+              <span>{t.calendar.weekDetail}</span>
             </BubbleButton>
             <BubbleButton
               variant={viewMode === 'multi' ? 'dark' : 'default'}
@@ -259,7 +261,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               onClick={() => setViewMode('multi')}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span>All {planningHorizonWeeks} Weeks</span>
+              <span>{t.calendar.allWeeks} ({planningHorizonWeeks})</span>
             </BubbleButton>
           </div>
 
@@ -269,7 +271,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             onClick={onOpenTemplates}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Meal Templates</span>
+            <span>{t.calendar.mealTemplates}</span>
           </BubbleButton>
 
           {viewMode === 'week' && activeWeekMealCount > 0 && (
@@ -279,7 +281,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               onClick={() => onClearWeek(currentWeekDates)}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear Week</span>
+              <span>{t.calendar.clearWeek}</span>
             </BubbleButton>
           )}
 
@@ -295,7 +297,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               ) : (
                 <PanelRightOpen className="w-3.5 h-3.5" />
               )}
-              <span>Drag Tray</span>
+              <span>{t.calendar.dragTray}</span>
             </BubbleButton>
           )}
         </div>
@@ -309,14 +311,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         >
           <div className="space-y-3 max-w-xl">
             <p className="text-xs font-medium text-[#9E5236]">
-              Blank meal calendar
+              {t.calendar.blankPromptKicker}
             </p>
             <h2 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#2E2D24]">
-              Make your own meal calendar
+              {t.calendar.blankPromptTitle}
             </h2>
             <p className="text-sm text-[#4A483A] leading-relaxed">
-              Your calendar starts empty so you can plan the meals you actually want to eat. Click{' '}
-              <span className="font-semibold text-[#2E2D24]">+ Assign meal</span> on any day slot below, drag recipes from the tray, or apply a starter template.
+              {t.calendar.blankPromptDesc}
             </p>
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               {currentWeekDates[0] && (
@@ -326,7 +327,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   onClick={() => onOpenAssignModal(currentWeekDates[0], 'breakfast')}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Add First Meal</span>
+                  <span>{t.calendar.addFirstMeal}</span>
                 </BubbleButton>
               )}
               <BubbleButton
@@ -335,7 +336,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 onClick={onOpenTemplates}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Browse Templates</span>
+                <span>{t.calendar.browseTemplates}</span>
               </BubbleButton>
             </div>
           </div>
@@ -534,7 +535,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <div className="px-5 py-3.5 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-sm font-semibold text-[#2E2D24]">
-                    Week {wIdx + 1} · {formatWeekRangeLabel(weekDates)}
+                    {t.nav.weekOf} {wIdx + 1} · {formatWeekRangeLabel(weekDates, intlLocale)}
                   </h2>
                 </div>
                 <div className="flex items-center gap-2">
@@ -543,7 +544,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     size="xs"
                     onClick={() => onClearWeek(weekDates)}
                   >
-                    Clear Week
+                    {t.calendar.clearWeek}
                   </BubbleButton>
                   <BubbleButton
                     variant="sage"
@@ -553,14 +554,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       setViewMode('week');
                     }}
                   >
-                    Edit Week {wIdx + 1}
+                    {t.calendar.weekDetail} {wIdx + 1}
                   </BubbleButton>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 divide-y lg:divide-y-0 lg:divide-x divide-[#D9D0CB]">
                 {weekDates.map((date) => {
-                  const { weekday, dayNum, monthShort } = formatShortDayHeader(date);
+                  const { weekday, dayNum, monthShort } = formatShortDayHeader(date, intlLocale);
                   const day = daysMap[date];
                   const macros = computeDayMacros(day, recipesMap);
                   return (
@@ -585,7 +586,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   onClick={() => onOpenAssignModal(date, slot)}
                                   className="w-full text-left text-[11px] text-[#908B6F] hover:text-[#6A6754] py-0.5 truncate"
                                 >
-                                  + {MEAL_SLOT_LABELS[slot]}
+                                  + {t.slots[slot]}
                                 </button>
                               );
                             }
@@ -603,11 +604,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                     className="text-left hover:text-[#6A6754] truncate flex-1"
                                   >
                                     <span className="text-[#908B6F] mr-1">
-                                      {MEAL_SLOT_LABELS[slot][0]}:
+                                      {t.slots[slot][0]}:
                                     </span>
                                     {entry.isLeftover && (
                                       <span className="text-[#9E5236] font-semibold mr-1">
-                                        [Leftover]
+                                        [{t.calendar.leftover}]
                                       </span>
                                     )}
                                     {rec.title}
@@ -645,7 +646,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               className="min-w-[1060px] grid grid-cols-7 gap-3"
             >
               {currentWeekDates.map((date) => {
-                const { weekday, dayNum, monthShort } = formatShortDayHeader(date);
+                const { weekday, dayNum, monthShort } = formatShortDayHeader(date, intlLocale);
                 const day = daysMap[date];
                 const macros = computeDayMacros(day, recipesMap);
                 const calPct = Math.min(100, Math.round((macros.calories / Math.max(1, targets.calories)) * 100));
@@ -715,12 +716,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                             <div>
                               <div className="flex items-center justify-between mb-1.5">
                                 <span className="text-[11px] font-medium text-[#6A6754]">
-                                  {MEAL_SLOT_LABELS[slot]}
+                                  {t.slots[slot]}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => onOpenAssignModal(date, slot)}
-                                  aria-label={`Add ${MEAL_SLOT_LABELS[slot]} on ${date}`}
+                                  aria-label={`Add ${t.slots[slot]} on ${date}`}
                                   className="p-0.5 text-[#908B6F] hover:text-[#6A6754] rounded"
                                 >
                                   <Plus className="w-3.5 h-3.5" />
@@ -733,7 +734,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                   onClick={() => onOpenAssignModal(date, slot)}
                                   className="w-full py-2.5 border border-dashed border-[#D9D0CB] hover:border-[#6A6754]/60 rounded-full text-[11px] text-[#908B6F] hover:text-[#6A6754] transition-colors"
                                 >
-                                  + Assign meal
+                                  + {t.calendar.assignMeal}
                                 </button>
                               ) : (
                                 <div className="space-y-2">
@@ -771,7 +772,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                         {entry.isLeftover && (
                                           <div className="mt-1 text-[10px] font-medium text-[#9E5236] flex items-center gap-1">
                                             <RefreshCw className="w-2.5 h-2.5" />
-                                            <span>Leftover · No cook</span>
+                                            <span>{t.calendar.leftover}</span>
                                           </div>
                                         )}
 
@@ -812,7 +813,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                             }
                                             className="text-[#4A483A] hover:text-[#2E2D24] truncate"
                                           >
-                                            {entry.isLeftover ? 'Mark fresh' : 'Mark leftover'}
+                                            {t.calendar.leftover}
                                           </button>
 
                                           <div className="flex items-center gap-1 shrink-0">
@@ -821,7 +822,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                                               onClick={() =>
                                                 sendLeftoverToTomorrow(date, slot, entry)
                                               }
-                                              title="Send leftover to tomorrow"
+                                              title={t.calendar.copyLeftover}
                                               className="p-0.5 text-[#6A6754] hover:text-[#2E2D24]"
                                             >
                                               <CornerDownRight className="w-3 h-3" />
@@ -857,7 +858,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                           rows={2}
                           value={day?.note || ''}
                           onChange={(e) => onUpdateNote(date, e.target.value)}
-                          placeholder="Day note..."
+                          placeholder={t.calendar.dailyNotesPlaceholder}
                           className="w-full text-[11px] text-[#4A483A] placeholder:text-[#908B6F] bg-transparent resize-none focus:outline-none"
                         />
                       </div>
@@ -874,9 +875,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               <div className="p-3.5 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold text-[#2E2D24]">
-                    Quick-Assign Meal Tray
+                    {t.calendar.quickRecipes}
                   </h3>
-                  <span className="text-[11px] text-[#6A6754]">Drag to calendar</span>
+                  <span className="text-[11px] text-[#6A6754]">{t.calendar.dragHint}</span>
                 </div>
 
                 <div className="flex items-center gap-1 p-1 bg-[#EAE4E0]/75 rounded-full">
@@ -888,7 +889,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                       onClick={() => setDrawerFilter(f)}
                       className="flex-1"
                     >
-                      {f === 'all' ? 'All' : f === 'favorites' ? 'Favorites' : '≤ 20m'}
+                      {f === 'all' ? t.calendar.allFilter : f === 'favorites' ? t.calendar.favoritesFilter : '≤ 20m'}
                     </BubbleButton>
                   ))}
                 </div>
@@ -935,11 +936,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           <div className="px-5 py-3.5 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold text-[#2E2D24]">
-                Week {activeWeekIndex + 1} Menu Moodboard ({weekMasonryItems.length} dishes)
+                {t.calendar.weeklyMealsGallery} ({weekMasonryItems.length})
               </h2>
-              <p className="text-xs text-[#6A6754]">
-                Visual overview of every dish scheduled this week — click any tile to open the recipe
-              </p>
             </div>
           </div>
           <div className="p-4 sm:p-5">

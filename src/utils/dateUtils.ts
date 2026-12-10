@@ -31,27 +31,36 @@ export function getWeekDates(startMonday: Date, weekOffset: number): string[] {
   });
 }
 
-export function formatShortDayHeader(isoDate: string): { weekday: string; dayNum: string; monthShort: string } {
+export function formatShortDayHeader(
+  isoDate: string,
+  intlLocale: string = 'en-US'
+): { weekday: string; dayNum: string; monthShort: string } {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  const weekday = dt.toLocaleDateString('en-US', { weekday: 'short' });
-  const monthShort = dt.toLocaleDateString('en-US', { month: 'short' });
+  const weekday = dt.toLocaleDateString(intlLocale, { weekday: 'short' });
+  const monthShort = dt.toLocaleDateString(intlLocale, { month: 'short' });
   const dayNum = String(d);
   return { weekday, dayNum, monthShort };
 }
 
-export function formatWeekRangeLabel(dates: string[]): string {
+export function formatWeekRangeLabel(
+  dates: string[],
+  intlLocale: string = 'en-US'
+): string {
   if (!dates.length) return '';
-  const first = formatShortDayHeader(dates[0]);
-  const last = formatShortDayHeader(dates[dates.length - 1]);
+  const first = formatShortDayHeader(dates[0], intlLocale);
+  const last = formatShortDayHeader(dates[dates.length - 1], intlLocale);
   if (first.monthShort === last.monthShort) {
     return `${first.monthShort} ${first.dayNum} – ${last.dayNum}`;
   }
   return `${first.monthShort} ${first.dayNum} – ${last.monthShort} ${last.dayNum}`;
 }
 
-export function formatFullDayLabel(isoDate: string): string {
+export function formatFullDayLabel(
+  isoDate: string,
+  intlLocale: string = 'en-US'
+): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
-  return dt.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  return dt.toLocaleDateString(intlLocale, { weekday: 'long', month: 'short', day: 'numeric' });
 }

@@ -15,6 +15,8 @@ import MetallicPaint from '../../components/MetallicPaint';
 import { BubbleButton } from './BubbleControls';
 import { MaloxieMark, getCroppedMaloxieMaskSrc } from './MaloxieMark';
 import { PWAInstallButton } from './PWAControls';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useTranslation } from '../i18n/LanguageContext';
 
 const SUPPORT_EMAIL = 'maloxieforge@gmail.com';
 const SUPPORT_MAILTO = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Maloxie Meal Planner Support')}`;
@@ -46,6 +48,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
   onCancelSignIn,
   onUseDemo,
 }) => {
+  const { t } = useTranslation();
   const [maskSrc, setMaskSrc] = useState<string | null>(null);
   const [replayKey, setReplayKey] = useState(0);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -156,15 +159,18 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
       />
 
       {/* Top Cover Bar */}
-      <header className="relative z-10 max-w-6xl mx-auto w-full flex items-center justify-between gap-4">
+      <header className="relative z-20 max-w-6xl mx-auto w-full flex items-center justify-between gap-4">
         <div className="inline-flex items-center gap-3 font-display text-lg sm:text-xl font-bold tracking-[0.06em] uppercase text-[#FAF8F6]">
           <MaloxieMark className="h-8 w-auto" />
           <span>Maloxie</span>
         </div>
 
-        <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#D9D0CB]/65">
-          Weekly Meal System
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-[0.22em] text-[#D9D0CB]/65">
+            {t.intro.weeklyMealSystem}
+          </span>
+          <LanguageSwitcher />
+        </div>
       </header>
 
       {/* Main Split Editorial Centerpiece */}
@@ -173,23 +179,23 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
         <div ref={textColRef} className="lg:col-span-6 space-y-5 text-left">
           <div className="intro-stagger inline-flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-[#E4A88E]">
             <span className="inline-block w-7 h-px bg-[#E4A88E]/75" aria-hidden="true" />
-            <span>Kitchen & Nutrition Studio</span>
+            <span>{t.intro.studioLabel}</span>
           </div>
 
           <h1 className="intro-stagger font-display text-4xl sm:text-5xl lg:text-[3.65rem] font-bold tracking-tight leading-[1.06]">
-            <span className="block text-[#FAF8F6]">Plan meals that</span>
-            <span className="block text-[#E4A88E]">actually stick.</span>
+            <span className="block text-[#FAF8F6]">{t.intro.headlineLine1}</span>
+            <span className="block text-[#E4A88E]">{t.intro.headlineLine2}</span>
           </h1>
 
           <p className="intro-stagger text-sm sm:text-base text-[#E5DFDA]/90 max-w-md leading-relaxed">
-            Sign in to sync your weekly menus, imported web recipes, smart
-            grocery lists, and macro targets across devices—or try the full
-            interactive demo.
+            {t.intro.subtitle}
           </p>
 
           {isStandaloneSignInTab && !isEmbedded && !signInNeedsNewTab && (
             <div className="intro-stagger rounded-xl bg-[#2E2D24]/85 border border-[#908B6F]/45 px-3.5 py-2.5 text-xs text-[#FAF8F6] max-w-md">
-              Full browser tab ready — tap <strong className="font-semibold text-[#E4A88E]">Sign in with Google</strong> below to connect your account.
+              {t.intro.standaloneReadyPrefix}{' '}
+              <strong className="font-semibold text-[#E4A88E]">{t.intro.signInWithGoogle}</strong>{' '}
+              {t.intro.standaloneReadySuffix}
             </div>
           )}
 
@@ -210,7 +216,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
                   d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.47-1.72 4.3-5.27 4.3-3.17 0-5.76-2.63-5.76-5.88s2.59-5.88 5.76-5.88c1.81 0 3.02.77 3.71 1.43l2.53-2.44C16.79 4.09 14.68 3.1 12.17 3.1 7.08 3.1 2.95 7.24 2.95 12.35s4.13 9.25 9.22 9.25c5.32 0 8.85-3.74 8.85-9.01 0-.61-.07-1.06-.15-1.49Z"
                 />
               </svg>
-              <span>{authBusy ? 'Signing in...' : 'Sign in with Google'}</span>
+              <span>{authBusy ? t.intro.signingIn : t.intro.signInWithGoogle}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </BubbleButton>
 
@@ -221,7 +227,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E4A88E]/45 bg-[#2E2D24]/85 text-xs font-medium text-[#FAF8F6] hover:bg-[#3B392D] transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
-                <span>Cancel</span>
+                <span>{t.intro.cancel}</span>
               </button>
             )}
 
@@ -231,15 +237,14 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
               onClick={onUseDemo}
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Use Demo</span>
+              <span>{t.intro.useDemo}</span>
             </BubbleButton>
           </div>
 
           {signInNeedsNewTab ? (
             <div className="intro-stagger rounded-2xl bg-[#2E2D24]/90 border border-[#E4A88E]/50 p-4 max-w-md space-y-3 shadow-lg">
               <p className="text-xs sm:text-sm text-[#FAF8F6] leading-relaxed">
-                {signInIssueMessage ||
-                  'Sign-in seems stuck or looping here. Open Maloxie in a new tab to sign in with Google directly.'}
+                {signInIssueMessage || t.intro.stuckDefaultMessage}
               </p>
               <div className="flex flex-wrap items-center gap-2.5">
                 <a
@@ -249,7 +254,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B86B4B] hover:bg-[#a65c3e] text-[#FAF8F6] text-xs font-semibold transition-colors shadow-sm"
                 >
                   <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  <span>Open in new tab to sign in</span>
+                  <span>{t.intro.openNewTabSignIn}</span>
                 </a>
                 <button
                   type="button"
@@ -258,7 +263,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-[#D9D0CB]/30 text-[#E5DFDA] hover:text-[#FAF8F6] hover:border-[#D9D0CB]/60 text-xs font-medium transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className="w-3 h-3" />
-                  <span>Try again here</span>
+                  <span>{t.intro.tryAgainHere}</span>
                 </button>
               </div>
             </div>
@@ -266,8 +271,8 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
             <div className="intro-stagger flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#D9D0CB]/80">
               <span>
                 {isEmbedded
-                  ? 'Sign-in looping or blocked in this preview?'
-                  : 'Sign-in stuck in a loop?'}
+                  ? t.intro.embeddedLoopHint
+                  : t.intro.defaultLoopHint}
               </span>
               <a
                 href={newTabSignInUrl}
@@ -275,7 +280,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-[#E4A88E] hover:text-[#FAF8F6] underline underline-offset-4 font-medium transition-colors"
               >
-                <span>Sign in in a new tab</span>
+                <span>{t.intro.signInInNewTab}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
             </div>
@@ -284,7 +289,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
           <div className="intro-stagger pt-0.5 flex flex-wrap items-center gap-2.5">
             <PWAInstallButton
               compactOnMobile={false}
-              label="Add to Home Screen"
+              label={t.intro.addToHomeScreen}
               variant="default"
               size="sm"
             />
@@ -294,25 +299,25 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2E2D24]/85 hover:bg-[#3B392D] border border-[#D9D0CB]/25 text-xs font-medium text-[#FAF8F6] transition-colors"
             >
               <Mail className="w-3.5 h-3.5 text-[#E4A88E] shrink-0" />
-              <span>Contact: {SUPPORT_EMAIL}</span>
+              <span>{t.intro.contactLabel}: {SUPPORT_EMAIL}</span>
             </a>
 
             <button
               type="button"
               onClick={() => void handleCopySupportEmail()}
               aria-label="Copy support email address"
-              title={`Copy ${SUPPORT_EMAIL}`}
+              title={`${t.intro.copy} ${SUPPORT_EMAIL}`}
               className="inline-flex items-center gap-1 px-2.5 py-2 rounded-full bg-[#2E2D24]/70 hover:bg-[#3B392D] border border-[#D9D0CB]/20 text-[11px] font-medium text-[#D9D0CB] hover:text-[#FAF8F6] transition-colors cursor-pointer"
             >
               {copiedEmail ? (
                 <>
                   <Check className="w-3 h-3 text-[#908B6F]" />
-                  <span>Copied</span>
+                  <span>{t.intro.copied}</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3 h-3" />
-                  <span>Copy</span>
+                  <span>{t.intro.copy}</span>
                 </>
               )}
             </button>
@@ -320,9 +325,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
 
           <p className="intro-stagger text-xs text-[#D9D0CB]/70 flex items-center gap-1.5 pt-0.5">
             <Sparkles className="w-3.5 h-3.5 text-[#E4A88E] shrink-0" />
-            <span>
-              Stays signed in on this device · Switch Google accounts anytime · Demo saves locally
-            </span>
+            <span>{t.intro.deviceHint}</span>
           </p>
         </div>
 
@@ -371,10 +374,10 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
           onClick={handleReplay}
           className="hover:text-[#FAF8F6] transition-colors"
         >
-          Click the emblem to replay
+          {t.intro.replayHint}
         </button>
         <span className="text-[#D9D0CB]/55 text-center">
-          Questions or issues? Email{' '}
+          {t.intro.questionsHint}{' '}
           <a
             href={SUPPORT_MAILTO}
             className="text-[#E4A88E] hover:text-[#FAF8F6] underline underline-offset-2"
@@ -387,7 +390,7 @@ export const IntroAuthGate: React.FC<IntroAuthGateProps> = ({
           onClick={onUseDemo}
           className="hover:text-[#FAF8F6] transition-colors"
         >
-          Press Enter for Demo
+          {t.intro.pressEnterDemo}
         </button>
       </footer>
     </div>

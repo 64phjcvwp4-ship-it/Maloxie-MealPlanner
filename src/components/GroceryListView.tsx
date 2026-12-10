@@ -32,6 +32,7 @@ import {
   roundForCurrencyInput,
 } from '../utils/currencyUtils';
 import { BubbleButton, BubbleIconButton } from './BubbleControls';
+import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 
 interface GroceryListViewProps {
@@ -89,6 +90,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
   onAddManualItem,
   onRemoveManualItem,
 }) => {
+  const { t } = useTranslation();
   const [scope, setScope] = useState<'week' | 'twoWeeks' | 'all'>('week');
   const [categoryFilter, setCategoryFilter] = useState<'All' | GroceryCategory>('All');
   const [pantryExpanded, setPantryExpanded] = useState(true);
@@ -244,9 +246,9 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
             <div className="flex items-center gap-1.5 p-1 bg-[#EAE4E0]/75 rounded-full">
               {(
                 [
-                  { id: 'week', label: `Week ${activeWeekIndex + 1}` },
-                  { id: 'twoWeeks', label: 'Weeks 1–2' },
-                  { id: 'all', label: `All ${weeksDates.length} Weeks` },
+                  { id: 'week', label: t.grocery.thisWeek },
+                  { id: 'twoWeeks', label: t.grocery.twoWeeks },
+                  { id: 'all', label: t.grocery.allWeeks },
                 ] as const
               ).map((s) => (
                 <BubbleButton
@@ -266,7 +268,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
             <div className="flex items-center gap-2.5 text-xs">
               <span className="inline-flex items-center gap-1.5 text-[#4A483A] font-medium">
                 <Users className="w-3.5 h-3.5 text-[#6A6754]" />
-                Quantity Scale:
+                {t.grocery.household}:
               </span>
               <div className="flex items-center gap-1 p-1 bg-[#EAE4E0]/75 rounded-full">
                 {[1, 2, 3, 4].map((mult) => (
@@ -291,7 +293,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                 onClick={() => setBulkEditPrices((v) => !v)}
               >
                 <Pencil className="w-3.5 h-3.5" />
-                <span>{bulkEditPrices ? 'Done Editing Prices' : 'Edit Food Prices'}</span>
+                <span>{bulkEditPrices ? t.grocery.doneEditing : t.grocery.bulkEditPrices}</span>
               </BubbleButton>
 
               <BubbleButton
@@ -302,7 +304,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                 className="disabled:opacity-40"
               >
                 <Trash2 className="w-3.5 h-3.5 text-[#6A6754]" />
-                <span>Clear Completed ({checkedCount})</span>
+                <span>{t.grocery.clearChecked} ({checkedCount})</span>
               </BubbleButton>
 
               {clearedKeys.size > 0 && (
@@ -312,7 +314,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                   onClick={onRestoreAllCleared}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Restore Cleared</span>
+                  <span>{t.grocery.restoreCleared}</span>
                 </BubbleButton>
               )}
             </div>
@@ -326,7 +328,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                 className="inline-flex items-center gap-1.5 font-medium text-[#4A483A]"
               >
                 <Globe className="w-3.5 h-3.5 text-[#6A6754]" />
-                <span>Location &amp; Currency:</span>
+                <span>{t.grocery.currencyAndScale}:</span>
               </label>
               <select
                 id="maloxie-currency-select"
@@ -359,7 +361,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                 htmlFor="regional-price-index"
                 className="text-[#4A483A] font-medium whitespace-nowrap"
               >
-                Local Price Level:
+                {t.grocery.regionalScale}:
               </label>
               <input
                 id="regional-price-index"
@@ -386,7 +388,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-[#B86B4B] hover:text-[#8E4C32] hover:underline"
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>Reset {customOverrideCount} custom</span>
+                  <span>{t.grocery.resetPrices} ({customOverrideCount})</span>
                 </button>
               )}
             </div>
@@ -398,7 +400,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[#6A6754] flex items-center gap-1.5">
               <Wallet className="w-3.5 h-3.5" />
-              Shopping Budget ({scopeWeeksCount} wk)
+              {t.grocery.budgetTarget} ({scopeWeeksCount})
             </span>
             <div className="flex items-center gap-1 text-xs">
               <span className="text-[#6A6754]">
@@ -481,7 +483,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
               size="sm"
               onClick={() => setCategoryFilter(cat)}
             >
-              {cat}
+              {cat === 'All' ? t.grocery.allCategories : t.categories[cat]}
             </BubbleButton>
           ))}
         </div>
@@ -494,7 +496,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
             type="text"
             value={newItemName}
             onChange={(e) => setNewItemName(e.target.value)}
-            placeholder="Add extra item (e.g. Espresso beans, Cooking oil)..."
+            placeholder={t.grocery.addItemPlaceholder}
             className="sm:col-span-4 px-3 py-2 text-xs bg-[#FAF8F6] text-[#2E2D24] placeholder:text-[#908B6F] border border-[#D9D0CB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
           />
           <input
@@ -522,7 +524,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
           >
             {GROCERY_CATEGORY_ORDER.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {t.categories[c]}
               </option>
             ))}
           </select>
@@ -547,7 +549,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
             className="sm:col-span-2 w-full justify-center"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Item</span>
+            <span>{t.grocery.addItemBtn}</span>
           </BubbleButton>
         </form>
       </div>
@@ -558,10 +560,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
           {groupedToBuy.length === 0 ? (
             <div className="bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl p-12 text-center space-y-2">
               <p className="text-sm font-medium text-[#2E2D24]">
-                No items left to shop for in this view.
-              </p>
-              <p className="text-xs text-[#6A6754]">
-                Assign meals on the Calendar or restore cleared items above.
+                {t.grocery.emptyList}
               </p>
             </div>
           ) : (
@@ -581,7 +580,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                   className="bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl overflow-hidden"
                 >
                   <div className="px-5 py-3 border-b border-[#D9D0CB]/80 bg-[#F3EFEC]/70 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold text-[#2E2D24]">{category}</h3>
+                    <h3 className="text-xs font-semibold text-[#2E2D24]">{t.categories[category]}</h3>
                     <span className="font-mono text-xs tabular-nums text-[#6A6754]">
                       {items.length} item{items.length !== 1 ? 's' : ''} ·{' '}
                       <span className="font-semibold text-[#14532D]">

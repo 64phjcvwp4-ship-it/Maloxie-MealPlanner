@@ -33,6 +33,7 @@ import {
   type KitchenTimer,
 } from '../utils/notifications';
 import { BubbleButton } from './BubbleControls';
+import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 import Masonry, { type MasonryItem } from '../../components/Masonry';
 
@@ -106,6 +107,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
   onToggleReminder,
   onUpdateReminderTime,
 }) => {
+  const { t, intlLocale } = useTranslation();
   const [customTimerLabel, setCustomTimerLabel] = useState('');
   const [customTimerMins, setCustomTimerMins] = useState('15');
   const weekDates = weeksDates[activeWeekIndex] || weeksDates[0] || [];
@@ -193,17 +195,16 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
               size="sm"
               onClick={() => onSelectWeek(idx)}
             >
-              Week {idx + 1} · {formatWeekRangeLabel(dates)}
+              {t.nav.weekOf} {idx + 1} · {formatWeekRangeLabel(dates, intlLocale)}
             </BubbleButton>
           ))}
         </div>
 
         <div className="text-xs font-mono tabular-nums text-[#4A483A] flex items-center gap-4">
           <span>
-            Sunday Prep: <strong className="text-[#2E2D24]">{totalPrepMins} min</strong>
+            <strong className="text-[#2E2D24]">{totalPrepMins} min</strong>
           </span>
           <span>
-            Est. Cost/Meal:{' '}
             <strong className="text-[#14532D]">
               {formatCurrency(
                 totalMealsPlanned > 0 ? totalWeekSpend / totalMealsPlanned : 0,
@@ -216,7 +217,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
 
       {/* Timers & Habit Notifications Studio */}
       <section
-        aria-label="Prep timers and habit reminders"
+        aria-label={t.prep.kitchenTimers}
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
       >
         {/* Kitchen & Prep Timers */}
@@ -226,11 +227,8 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
               <Timer className="w-4 h-4 text-[#B86B4B]" />
               <div>
                 <h2 className="text-sm font-semibold text-[#2E2D24]">
-                  Cooking &amp; Prep Timers
+                  {t.prep.kitchenTimers}
                 </h2>
-                <p className="text-xs text-[#6A6754]">
-                  Countdown runs across tabs and alerts you when finished
-                </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
@@ -238,7 +236,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                 <button
                   key={mins}
                   type="button"
-                  onClick={() => onStartTimer(`${mins}m Prep Timer`, mins)}
+                  onClick={() => onStartTimer(`${mins}m ${t.prep.kitchenTimers}`, mins)}
                   className="px-3 py-1.5 min-h-[34px] rounded-full bg-[#FAF8F6] border border-[#D9D0CB] hover:border-[#6A6754] text-xs font-mono font-medium text-[#2E2D24] transition-colors"
                 >
                   +{mins}m
@@ -252,7 +250,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
               onSubmit={(e) => {
                 e.preventDefault();
                 const mins = Math.max(1, Math.min(240, Number(customTimerMins) || 15));
-                const label = customTimerLabel.trim() || `${mins}m Kitchen Timer`;
+                const label = customTimerLabel.trim() || `${mins}m ${t.prep.kitchenTimers}`;
                 onStartTimer(label, mins);
                 setCustomTimerLabel('');
               }}
@@ -262,7 +260,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                 type="text"
                 value={customTimerLabel}
                 onChange={(e) => setCustomTimerLabel(e.target.value)}
-                placeholder="Timer label (e.g. Roast broccoli)"
+                placeholder={t.prep.customTimerPlaceholder}
                 className="flex-1 min-w-0 px-3 py-2 text-xs bg-[#FAF8F6] border border-[#D9D0CB] rounded-lg text-[#2E2D24] placeholder:text-[#908B6F] focus:outline-none focus:ring-2 focus:ring-[#6A6754]"
               />
               <div className="flex items-center gap-2 shrink-0">
@@ -279,7 +277,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                 <span className="text-xs text-[#6A6754]">min</span>
                 <BubbleButton type="submit" variant="terracotta" size="sm">
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Start</span>
+                  <span>{t.prep.startTimer}</span>
                 </BubbleButton>
               </div>
             </form>
@@ -368,23 +366,8 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
               <BellRing className="w-4 h-4 text-[#6A6754]" />
               <div>
                 <h2 className="text-sm font-semibold text-[#2E2D24]">
-                  {pushBackendAvailable
-                    ? 'Background Push & Habit Reminders'
-                    : 'Browser Alerts & Calendar Reminders'}
+                  {t.prep.habitReminders}
                 </h2>
-                <p className="text-xs text-[#6A6754]">
-                  {pushBackendAvailable && pushSubscribed
-                    ? 'Background push synced — alerts fire even when the browser is closed'
-                    : notificationPermission === 'denied'
-                    ? 'Browser alerts blocked — in-app chimes & Calendar (.ics) export remain active'
-                    : notificationPermission === 'granted'
-                    ? 'Browser alerts active while open · Export (.ics) for phone lock-screen alerts'
-                    : notificationPermission === 'unsupported'
-                    ? 'Export (.ics) to Apple or Google Calendar for background alerts'
-                    : pushBackendAvailable && pushSupported
-                    ? 'Enable background Web Push or export reminders to your phone calendar'
-                    : 'Enable open-tab alerts or export recurring reminders to Apple / Google Calendar'}
-                </p>
               </div>
             </div>
 
@@ -396,7 +379,7 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                   onClick={onExportCalendar}
                 >
                   <CalendarPlus className="w-3.5 h-3.5" />
-                  <span>Add to Calendar (.ics)</span>
+                  <span>{t.prep.exportCalendar}</span>
                 </BubbleButton>
               )}
               {pushBackendAvailable && pushSubscribed ? (
@@ -420,10 +403,8 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
                     <Bell className="w-3.5 h-3.5" />
                     <span>
                       {pushBusy
-                        ? 'Enabling...'
-                        : pushBackendAvailable
-                        ? 'Enable Push'
-                        : 'Enable Alerts'}
+                        ? '...'
+                        : t.prep.enableNotifications}
                     </span>
                   </BubbleButton>
                 )
@@ -505,15 +486,15 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
               <ChefHat className="w-4 h-4 text-[#B86B4B]" />
               <div>
                 <h2 className="text-sm font-semibold text-[#2E2D24]">
-                  Sunday Meal Prep Guide
+                  {t.prep.sundayChecklist}
                 </h2>
                 <p className="text-xs text-[#6A6754]">
-                  Actionable prep checklist built from Week {activeWeekIndex + 1} meals
+                  {t.nav.weekOf} {activeWeekIndex + 1}
                 </p>
               </div>
             </div>
             <span className="font-mono text-xs tabular-nums text-[#6A6754] font-semibold">
-              {completedCount}/{prepTasks.length} done
+              {completedCount}/{prepTasks.length}
             </span>
           </div>
 
