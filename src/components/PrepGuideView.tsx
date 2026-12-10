@@ -33,6 +33,7 @@ import {
   type KitchenTimer,
 } from '../utils/notifications';
 import { BubbleButton } from './BubbleControls';
+import { GUIDE_ASSETS, GuideImageFrame } from './VisualHowToGuide';
 import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 import Masonry, { type MasonryItem } from '../../components/Masonry';
@@ -499,8 +500,22 @@ export const PrepGuideView: React.FC<PrepGuideViewProps> = ({
           </div>
 
           {prepTasks.length === 0 ? (
-            <div className="p-10 text-center text-xs text-[#6A6754]">
-              Add meals to Week {activeWeekIndex + 1} on the calendar to generate your Sunday prep timeline.
+            <div className="p-6 flex flex-col sm:flex-row items-center gap-5">
+              <div className="w-full sm:w-52 shrink-0">
+                <GuideImageFrame
+                  src={GUIDE_ASSETS.prep}
+                  alt={t.guide.step4Title}
+                  fallbackLabel={t.guide.step4Title}
+                />
+              </div>
+              <div className="space-y-1.5 text-center sm:text-left">
+                <p className="text-sm font-semibold text-[#2E2D24]">
+                  {t.prep.noTasksYet}
+                </p>
+                <p className="text-xs text-[#6A6754] leading-relaxed">
+                  {t.guide.step4Desc}
+                </p>
+              </div>
             </div>
           ) : (
             <div className="divide-y divide-[#D9D0CB]">

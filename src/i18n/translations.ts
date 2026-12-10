@@ -239,6 +239,20 @@ export interface AppTranslations {
     placeholder: string;
     quickPrompts: string[];
   };
+  guide: {
+    toggleLabel: string;
+    hideLabel: string;
+    sectionTitle: string;
+    sectionSubtitle: string;
+    step1Title: string;
+    step1Desc: string;
+    step2Title: string;
+    step2Desc: string;
+    step3Title: string;
+    step3Desc: string;
+    step4Title: string;
+    step4Desc: string;
+  };
 }
 
 export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
@@ -501,6 +515,20 @@ export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
         'Vegetarian week plan',
       ],
     },
+    guide: {
+      toggleLabel: 'Visual Guide',
+      hideLabel: 'Hide Guide',
+      sectionTitle: 'How to Use Maloxie in 4 Visual Steps',
+      sectionSubtitle: 'Click any visual card below to jump straight to that tool',
+      step1Title: '01 · Plan Your Week',
+      step1Desc: 'Tap + Assign meal or drag recipe cards onto Breakfast, Lunch, Dinner, and Snacks.',
+      step2Title: '02 · Paste Any Recipe',
+      step2Desc: 'Copy recipe text from any website or notes, paste it in, and fill ingredients automatically.',
+      step3Title: '03 · Shop by Aisle',
+      step3Desc: 'Planned meals merge into an aisle-sorted grocery list. Tap Have it for pantry staples.',
+      step4Title: '04 · Prep & Timers',
+      step4Desc: 'Follow your weekend batch checklist, run kitchen timers, and carry leftovers forward.',
+    },
   },
 
   es: {
@@ -761,6 +789,20 @@ export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
         'Plan rápido de 20 minutos',
         'Plan vegetariano semanal',
       ],
+    },
+    guide: {
+      toggleLabel: 'Guía Visual',
+      hideLabel: 'Ocultar Guía',
+      sectionTitle: 'Cómo Usar Maloxie en 4 Pasos Visuales',
+      sectionSubtitle: 'Toca cualquier tarjeta para abrir directamente esa herramienta',
+      step1Title: '01 · Planifica Tu Semana',
+      step1Desc: 'Pulsa + Asignar comida o arrastra recetas a Desayuno, Almuerzo, Cena y Snacks.',
+      step2Title: '02 · Pega Cualquier Receta',
+      step2Desc: 'Copia texto de cualquier web o notas, pégalo y rellena ingredientes y macros al instante.',
+      step3Title: '03 · Compra por Pasillo',
+      step3Desc: 'Tus comidas generan la lista por pasillos; marca Ya en Despensa lo que ya tienes.',
+      step4Title: '04 · Cocina y Temporizadores',
+      step4Desc: 'Sigue tu checklist de preparación, activa temporizadores y pasa sobras al día siguiente.',
     },
   },
 
@@ -1023,6 +1065,20 @@ export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
         'Plano vegetariano semanal',
       ],
     },
+    guide: {
+      toggleLabel: 'Guia Visual',
+      hideLabel: 'Ocultar Guia',
+      sectionTitle: 'Como Usar o Maloxie em 4 Passos Visuais',
+      sectionSubtitle: 'Clique em qualquer cartão abaixo para abrir a ferramenta',
+      step1Title: '01 · Planeje a Semana',
+      step1Desc: 'Clique em + Atribuir refeição ou arraste receitas para Café, Almoço, Jantar e Lanches.',
+      step2Title: '02 · Cole Qualquer Receita',
+      step2Desc: 'Copie o texto de qualquer site ou notas, cole e preencha ingredientes e macros automaticamente.',
+      step3Title: '03 · Lista por Seção',
+      step3Desc: 'As refeições geram compras organizadas por seção; marque Já tenho para itens de despensa.',
+      step4Title: '04 · Preparo e Timers',
+      step4Desc: 'Acompanhe o checklist do fim de semana, use cronômetros e reaproveite sobras.',
+    },
   },
 
   it: {
@@ -1283,6 +1339,20 @@ export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
         'Piano veloce da 20 minuti',
         'Piano settimanale vegetariano',
       ],
+    },
+    guide: {
+      toggleLabel: 'Guida Visiva',
+      hideLabel: 'Nascondi Guida',
+      sectionTitle: 'Come Usare Maloxie in 4 Passaggi Visivi',
+      sectionSubtitle: 'Tocca qualsiasi scheda per aprire subito lo strumento',
+      step1Title: '01 · Pianifica la Settimana',
+      step1Desc: 'Tocca + Assegna pasto o trascina ricette su Colazione, Pranzo, Cena e Spuntini.',
+      step2Title: '02 · Incolla Una Ricetta',
+      step2Desc: 'Copia il testo da qualsiasi sito o note, incollalo e compila ingredienti e macro in automatico.',
+      step3Title: '03 · Spesa per Reparto',
+      step3Desc: 'I pasti creano la lista ordinata per reparto; segna ciò che hai già in dispensa.',
+      step4Title: '04 · Prep e Timer',
+      step4Desc: 'Segui la checklist della domenica, avvia i timer da cucina e porta gli avanzi al giorno dopo.',
     },
   },
 
@@ -1545,6 +1615,20 @@ export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
         'ベジタリアン週間プラン',
       ],
     },
+    guide: {
+      toggleLabel: 'ビジュアルガイド',
+      hideLabel: 'ガイドを閉じる',
+      sectionTitle: 'Maloxieの使い方：4つのステップ',
+      sectionSubtitle: '下のカードをクリックすると各機能へすぐに移動できます',
+      step1Title: '01 · 1週間を計画する',
+      step1Desc: '「＋料理を割り当て」を押すか、レシピを朝食・昼食・夕食・間食へドラッグします。',
+      step2Title: '02 · レシピを貼り付ける',
+      step2Desc: 'サイトやメモから文章をコピーして貼り付けるだけで、材料と栄養を自動入力します。',
+      step3Title: '03 · 売場別に買い物',
+      step3Desc: '献立から買い物リストを自動作成。自宅にある食材はワンタップで除外できます。',
+      step4Title: '04 · 仕込み＆タイマー',
+      step4Desc: '週末のまとめ仕込みリストや調理タイマーを使って、残り物も翌日へ引き継げます。',
+    },
   },
 
   fr: {
@@ -1805,6 +1889,20 @@ export const TRANSLATIONS: Record<SupportedLocale, AppTranslations> = {
         'Plan express 20 minutes',
         'Semaine végétarienne',
       ],
+    },
+    guide: {
+      toggleLabel: 'Guide Visuel',
+      hideLabel: 'Masquer Guide',
+      sectionTitle: 'Utiliser Maloxie en 4 Étapes Visuelles',
+      sectionSubtitle: 'Cliquez sur une carte ci-dessous pour accéder directement à l’outil',
+      step1Title: '01 · Planifier la Semaine',
+      step1Desc: 'Cliquez + Assigner un repas ou glissez des recettes dans Petit-déj, Déjeuner et Dîner.',
+      step2Title: '02 · Coller une Recette',
+      step2Desc: 'Copiez le texte depuis un site ou vos notes, collez-le et remplissez la fiche automatiquement.',
+      step3Title: '03 · Courses par Rayon',
+      step3Desc: 'Vos repas génèrent la liste triée par rayon ; cochez ce qui est déjà au placard.',
+      step4Title: '04 · Prépa & Minuteurs',
+      step4Desc: 'Suivez la checklist du dimanche, lancez des minuteurs et reportez les restes au lendemain.',
     },
   },
 };

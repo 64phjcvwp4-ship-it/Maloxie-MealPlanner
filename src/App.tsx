@@ -63,6 +63,7 @@ import { RecipeLibraryView } from './components/RecipeLibraryView';
 import { GroceryListView } from './components/GroceryListView';
 import { NutritionView } from './components/NutritionView';
 import { PrepGuideView } from './components/PrepGuideView';
+import { VisualHowToGuide } from './components/VisualHowToGuide';
 import {
   ApplyTemplateModal,
   AssignMealModal,
@@ -295,6 +296,7 @@ export default function App() {
   );
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('calendar');
+  const [guideOpen, setGuideOpen] = useState(false);
   const [planningHorizonWeeks, setPlanningHorizonWeeks] = useState<number>(
     initial.planningHorizonWeeks
   );
@@ -2307,6 +2309,14 @@ export default function App() {
               {t.nav.weekOf} {activeWeekIndex + 1} / {planningHorizonWeeks} ·{' '}
               {formatWeekRangeLabel(activeWeekDates, intlLocale)}
             </span>
+            <BubbleButton
+              variant={guideOpen ? 'dark' : 'sage'}
+              size="sm"
+              onClick={() => setGuideOpen((o) => !o)}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{guideOpen ? t.guide.hideLabel : t.guide.toggleLabel}</span>
+            </BubbleButton>
             {activeTab === 'calendar' && (
               <BubbleButton
                 variant="terracotta"
@@ -2319,6 +2329,24 @@ export default function App() {
             )}
           </div>
         </div>
+
+        {guideOpen && (
+          <VisualHowToGuide
+            onClose={() => setGuideOpen(false)}
+            onSelectStep={(step) => {
+              if (step === 'calendar') {
+                navigateAndScroll('calendar');
+              } else if (step === 'import') {
+                setCustomMealMode('import');
+                setCustomMealOpen(true);
+              } else if (step === 'grocery') {
+                navigateAndScroll('grocery');
+              } else if (step === 'prep') {
+                navigateAndScroll('prep');
+              }
+            }}
+          />
+        )}
 
         {/* Active View */}
         <main>

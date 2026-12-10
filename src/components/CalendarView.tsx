@@ -29,6 +29,7 @@ import {
 import { computeDayMacros, MEAL_SLOT_LABELS } from '../utils/groceryUtils';
 import { getRecipeCarouselSrc } from '../utils/recipeCardDataUri';
 import { BubbleButton } from './BubbleControls';
+import { GUIDE_ASSETS, GuideImageFrame } from './VisualHowToGuide';
 import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 import Masonry, { type MasonryItem } from '../../components/Masonry';
@@ -342,177 +343,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           </div>
 
           <figure className="shrink-0 w-full max-w-[360px]">
-            <div className="rounded-xl border border-[#D9D0CB] bg-[#FAF8F6] overflow-hidden shadow-sm">
-              <svg
-                viewBox="0 0 360 212"
-                role="img"
-                aria-label="Small example picture showing a filled weekly meal calendar with breakfast, lunch, dinner cards, leftover tags, and daily calorie bars"
-                className="w-full h-auto block"
-              >
-                <rect width="360" height="212" fill="#FAF8F6" />
-
-                {/* Top Example Strip */}
-                <rect width="360" height="26" fill="#F3EFEC" />
-                <line x1="0" y1="26" x2="360" y2="26" stroke="#D9D0CB" strokeWidth="1" />
-                <text
-                  x="12"
-                  y="17"
-                  fill="#2E2D24"
-                  fontSize="10"
-                  fontWeight="600"
-                  fontFamily="system-ui, -apple-system, sans-serif"
-                >
-                  Example Week
-                </text>
-                <text
-                  x="348"
-                  y="17"
-                  textAnchor="end"
-                  fill="#6A6754"
-                  fontSize="9"
-                  fontFamily="ui-monospace, monospace"
-                >
-                  1,840 kcal / day avg
-                </text>
-
-                {/* Day Column 1: Mon */}
-                <g transform="translate(10, 34)">
-                  <rect width="108" height="168" rx="7" fill="#FFFFFF" stroke="#D9D0CB" strokeWidth="1" />
-                  <rect width="108" height="32" rx="7" fill="#F3EFEC" />
-                  <rect y="24" width="108" height="8" fill="#F3EFEC" />
-                  <text x="8" y="14" fill="#2E2D24" fontSize="9" fontWeight="700" fontFamily="system-ui, sans-serif">
-                    Mon 1
-                  </text>
-                  <text x="100" y="14" textAnchor="end" fill="#4A483A" fontSize="8" fontFamily="ui-monospace, monospace">
-                    1,640 kcal
-                  </text>
-                  <rect x="8" y="20" width="92" height="4" rx="2" fill="#EAE4E0" />
-                  <rect x="8" y="20" width="72" height="4" rx="2" fill="#6A6754" />
-
-                  <text x="8" y="44" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Breakfast
-                  </text>
-                  <rect x="7" y="48" width="94" height="30" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="61" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Berry Almond Oats
-                  </text>
-                  <text x="13" y="72" fill="#6A6754" fontSize="7.5" fontFamily="ui-monospace, monospace">
-                    410 kcal · 1x
-                  </text>
-
-                  <text x="8" y="91" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Lunch
-                  </text>
-                  <rect x="7" y="95" width="94" height="30" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="108" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Lemon Herb Chicken
-                  </text>
-                  <text x="13" y="119" fill="#6A6754" fontSize="7.5" fontFamily="ui-monospace, monospace">
-                    540 kcal · 1x
-                  </text>
-
-                  <text x="8" y="138" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Dinner
-                  </text>
-                  <rect x="7" y="142" width="94" height="22" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="156" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Miso Salmon Bowl
-                  </text>
-                </g>
-
-                {/* Day Column 2: Tue */}
-                <g transform="translate(126, 34)">
-                  <rect width="108" height="168" rx="7" fill="#FFFFFF" stroke="#D9D0CB" strokeWidth="1" />
-                  <rect width="108" height="32" rx="7" fill="#F3EFEC" />
-                  <rect y="24" width="108" height="8" fill="#F3EFEC" />
-                  <text x="8" y="14" fill="#2E2D24" fontSize="9" fontWeight="700" fontFamily="system-ui, sans-serif">
-                    Tue 2
-                  </text>
-                  <text x="100" y="14" textAnchor="end" fill="#4A483A" fontSize="8" fontFamily="ui-monospace, monospace">
-                    1,890 kcal
-                  </text>
-                  <rect x="8" y="20" width="92" height="4" rx="2" fill="#EAE4E0" />
-                  <rect x="8" y="20" width="80" height="4" rx="2" fill="#6A6754" />
-
-                  <text x="8" y="44" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Breakfast
-                  </text>
-                  <rect x="7" y="48" width="94" height="30" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="61" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Greek Yogurt Parfait
-                  </text>
-                  <text x="13" y="72" fill="#6A6754" fontSize="7.5" fontFamily="ui-monospace, monospace">
-                    380 kcal · 1x
-                  </text>
-
-                  <text x="8" y="91" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Lunch
-                  </text>
-                  <rect x="7" y="95" width="94" height="30" rx="5" fill="#F7ECE6" stroke="#B86B4B" strokeOpacity="0.6" />
-                  <text x="13" y="108" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Miso Salmon Bowl
-                  </text>
-                  <text x="13" y="119" fill="#9E5236" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Leftover · No cook
-                  </text>
-
-                  <text x="8" y="138" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Dinner
-                  </text>
-                  <rect x="7" y="142" width="94" height="22" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="156" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Coconut Lentil Dal
-                  </text>
-                </g>
-
-                {/* Day Column 3: Wed */}
-                <g transform="translate(242, 34)">
-                  <rect width="108" height="168" rx="7" fill="#FFFFFF" stroke="#D9D0CB" strokeWidth="1" />
-                  <rect width="108" height="32" rx="7" fill="#F3EFEC" />
-                  <rect y="24" width="108" height="8" fill="#F3EFEC" />
-                  <text x="8" y="14" fill="#2E2D24" fontSize="9" fontWeight="700" fontFamily="system-ui, sans-serif">
-                    Wed 3
-                  </text>
-                  <text x="100" y="14" textAnchor="end" fill="#4A483A" fontSize="8" fontFamily="ui-monospace, monospace">
-                    1,760 kcal
-                  </text>
-                  <rect x="8" y="20" width="92" height="4" rx="2" fill="#EAE4E0" />
-                  <rect x="8" y="20" width="76" height="4" rx="2" fill="#6A6754" />
-
-                  <text x="8" y="44" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Breakfast
-                  </text>
-                  <rect x="7" y="48" width="94" height="30" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="61" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Avocado Egg Toast
-                  </text>
-                  <text x="13" y="72" fill="#6A6754" fontSize="7.5" fontFamily="ui-monospace, monospace">
-                    430 kcal · 1x
-                  </text>
-
-                  <text x="8" y="91" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Lunch
-                  </text>
-                  <rect x="7" y="95" width="94" height="30" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="108" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Turkey Pesto Wrap
-                  </text>
-                  <text x="13" y="119" fill="#6A6754" fontSize="7.5" fontFamily="ui-monospace, monospace">
-                    510 kcal · 1x
-                  </text>
-
-                  <text x="8" y="138" fill="#6A6754" fontSize="7.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Dinner
-                  </text>
-                  <rect x="7" y="142" width="94" height="22" rx="5" fill="#F3EFEC" stroke="#D9D0CB" />
-                  <text x="13" y="156" fill="#2E2D24" fontSize="8.5" fontWeight="600" fontFamily="system-ui, sans-serif">
-                    Herb Skillet Chicken
-                  </text>
-                </g>
-              </svg>
-            </div>
-            <figcaption className="mt-1.5 text-[11px] text-[#6A6754] text-center">
-              Example preview: how your calendar looks once meals are planned
+            <GuideImageFrame
+              src={GUIDE_ASSETS.calendar}
+              alt={t.guide.step1Title}
+              fallbackLabel={t.guide.step1Title}
+              className="shadow-sm"
+            />
+            <figcaption className="mt-2 text-[11px] text-[#6A6754] text-center leading-relaxed">
+              {t.guide.step1Desc}
             </figcaption>
           </figure>
         </section>

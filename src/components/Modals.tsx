@@ -40,6 +40,7 @@ import { SoapBubbleSearch } from '../../components/soap-bubble';
 import { BubbleButton, BubbleIconButton } from './BubbleControls';
 import { parseRecipeFromText } from '../utils/recipeTextParser';
 import { useTranslation } from '../i18n/LanguageContext';
+import { GUIDE_ASSETS, GuideImageFrame } from './VisualHowToGuide';
 
 const ALL_DIETARY_TAGS: DietaryTag[] = [
   'High Protein',
@@ -1141,35 +1142,44 @@ export const CustomRecipeModal: React.FC<CustomRecipeModalProps> = ({
 
             {importTab === 'paste' ? (
               <div className="space-y-3">
-                {/* 3-Step Visual How-To Cue */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
-                    <span className="w-5 h-5 rounded-md bg-[#3B392D] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                      1
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
-                        {t.modals.pasteStep1}
+                {/* 3-Step Visual How-To Cue + Visual Preview Image */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                  <div className="sm:col-span-4">
+                    <GuideImageFrame
+                      src={GUIDE_ASSETS.pasteRecipe}
+                      alt={t.guide.step2Title}
+                      fallbackLabel={t.guide.step2Title}
+                    />
+                  </div>
+                  <div className="sm:col-span-8 grid grid-cols-1 gap-2">
+                    <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
+                      <span className="w-5 h-5 rounded-md bg-[#3B392D] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        1
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
+                          {t.modals.pasteStep1}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
-                    <span className="w-5 h-5 rounded-md bg-[#B86B4B] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                      2
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
-                        {t.modals.pasteStep2}
+                    <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
+                      <span className="w-5 h-5 rounded-md bg-[#B86B4B] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        2
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
+                          {t.modals.pasteStep2}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
-                    <span className="w-5 h-5 rounded-md bg-[#6A6754] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
-                      3
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
-                        {t.modals.pasteStep3}
+                    <div className="flex items-start gap-2 rounded-lg bg-[#FAF8F6] border border-[#D9D0CB] px-2.5 py-2">
+                      <span className="w-5 h-5 rounded-md bg-[#6A6754] text-[#FAF8F6] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0 mt-0.5">
+                        3
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-semibold text-[#2E2D24] leading-tight">
+                          {t.modals.pasteStep3}
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -32,6 +32,7 @@ import {
   roundForCurrencyInput,
 } from '../utils/currencyUtils';
 import { BubbleButton, BubbleIconButton } from './BubbleControls';
+import { GUIDE_ASSETS, GuideImageFrame } from './VisualHowToGuide';
 import { useTranslation } from '../i18n/LanguageContext';
 import AnimatedContent from '../../components/AnimatedContent';
 
@@ -558,10 +559,22 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <div className="xl:col-span-8">
           {groupedToBuy.length === 0 ? (
-            <div className="bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl p-12 text-center space-y-2">
-              <p className="text-sm font-medium text-[#2E2D24]">
-                {t.grocery.emptyList}
-              </p>
+            <div className="bg-[#FAF8F6]/88 maloxie-peach-block rounded-xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6">
+              <div className="w-full sm:w-56 shrink-0">
+                <GuideImageFrame
+                  src={GUIDE_ASSETS.grocery}
+                  alt={t.guide.step3Title}
+                  fallbackLabel={t.guide.step3Title}
+                />
+              </div>
+              <div className="space-y-1.5 text-center sm:text-left">
+                <p className="text-sm font-semibold text-[#2E2D24]">
+                  {t.grocery.emptyList}
+                </p>
+                <p className="text-xs text-[#6A6754] leading-relaxed">
+                  {t.guide.step3Desc}
+                </p>
+              </div>
             </div>
           ) : (
             <AnimatedContent
